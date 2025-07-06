@@ -1,0 +1,9 @@
+[package]
+name = "game_bin"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+ggez = "0.9.3"
+game_lib = { path = "../game_lib" }
+game_common = { path = "../game_common" }
