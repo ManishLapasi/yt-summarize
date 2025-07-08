@@ -5,5 +5,7 @@ edition = "2024"
 
 [dependencies]
 ggez = "0.9.3"
+anyhow = "1.0"
+serde_yaml = "0.9"
 game_lib = { path = "../game_lib" }
 game_common = { path = "../game_common" }
