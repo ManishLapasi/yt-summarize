@@ -1,6 +1,0 @@
-[workspace]
-members = [
-    "game_lib",
-    "game_bin", 
-    "game_common"
-]
