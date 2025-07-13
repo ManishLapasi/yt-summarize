@@ -3,16 +3,16 @@ use bevy::utils::HashMap;
 use serde_yaml::Value;
 
 #[derive(Resource)]
-pub struct PlayerConfig {
+pub struct SpriteConfig {
     pub sprite_path: String,
     pub sprite_width: f32,
     pub sprite_height: f32,
     pub animation_frame_duration: f32,
 }
 
-impl Default for PlayerConfig {
+impl Default for SpriteConfig {
     fn default() -> Self {
-        return PlayerConfig {
+        return SpriteConfig {
             sprite_path: "Male.png".to_string(),
             sprite_width: 32.0,
             sprite_height: 32.0,
@@ -21,10 +21,10 @@ impl Default for PlayerConfig {
     }
 }
 
-impl PlayerConfig {
+impl SpriteConfig {
     pub fn new(configmap: HashMap<String, Value>)  -> Self {
-        let default_config = PlayerConfig::default();
-        return PlayerConfig {
+        let default_config = SpriteConfig::default();
+        return SpriteConfig {
             sprite_path: configmap.get("sprite_path")
                 .and_then(|v| v.as_str())
                 .map(|s| s.to_string())

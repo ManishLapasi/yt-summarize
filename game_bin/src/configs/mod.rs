@@ -1,1 +1,1 @@
-pub mod player_config;
+pub mod sprite_config;

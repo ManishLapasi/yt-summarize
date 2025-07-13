@@ -16,13 +16,14 @@ impl Plugin for CharacterPlugin {
 fn character_movement_system(
     mut query: Query<(
         &Character,
-        &AnimationState,
+        &mut AnimationState,
         &mut Transform
     )>,
     time: Res<Time>
 ) {
-    for (character, animation_state, mut transform) in query.iter_mut() {
+    for (character, mut animation_state, mut transform) in query.iter_mut() {
         if !character.movable || !animation_state.is_moving {
+            animation_state.current_frame_x = 1.0;
             continue;
         }
         let mut direction_2d = Vec2::ZERO;
@@ -42,21 +43,19 @@ fn character_animation_system(
     mut query: Query<(
         &mut AnimationState,
         &mut TextureAtlas,
-        &Handle<TextureAtlasLayout>
-    )>,
+    ), With<Character>>,
     time: Res<Time>
 ) {
-    for (mut animation_state, mut texture_atlas_component, texture_atlas_layout_handle) in query.iter_mut() {
+    for (mut animation_state, mut texture_atlas_component) in query.iter_mut() {
         animation_state.timer.tick(time.delta());
         if animation_state.timer.finished() {
             let frames_per_row = 3;
-            let base_index = (animation_state.current_frame_y as usize) * frames_per_row;
             if animation_state.is_moving {
                 animation_state.current_frame_x = (animation_state.current_frame_x + 1.0) % frames_per_row as f32;
-                texture_atlas_component.index = base_index + animation_state.current_frame_x as usize;
+                texture_atlas_component.index = animation_state.current_frame_y as usize * frames_per_row + animation_state.current_frame_x as usize;
             } else {
                 animation_state.current_frame_x = 1.0;
-                texture_atlas_component.index = base_index + animation_state.current_frame_x as usize;
+                texture_atlas_component.index = animation_state.current_frame_y as usize * frames_per_row + animation_state.current_frame_x as usize;
             }
         }
     }
