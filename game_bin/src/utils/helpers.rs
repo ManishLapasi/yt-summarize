@@ -2,7 +2,8 @@ use std::fs::read_to_string;
 use std::io::Error as IOError;
 use serde_yaml::{Value, Error as YamlError};
 use thiserror::Error;
-use std::{collections::HashMap, path::Path};
+use std::path::Path;
+use bevy::utils::HashMap;
 
 #[derive(Error, Debug)]
 pub enum ConfigError {

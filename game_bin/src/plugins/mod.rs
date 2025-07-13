@@ -1,1 +1,2 @@
-pub mod window_setup;
+pub mod window_plugin;
+pub mod character_plugin;

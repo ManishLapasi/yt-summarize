@@ -1,6 +1,7 @@
 use bevy::prelude::*;
+use bevy::utils::HashMap;
 use bevy::window::PresentMode;
-use crate::utils::helpers::load_from_file;
+use serde_yaml::Value;
 
 #[derive(Debug)]
 pub struct MyWindowPlugin {
@@ -16,8 +17,7 @@ const DEFAULT_WINDOW_PLUGIN: MyWindowPlugin = MyWindowPlugin {
 };
 
 impl MyWindowPlugin {
-    pub fn new(filepath: &String)  -> Self {
-        let configmap = load_from_file(&filepath);
+    pub fn new(configmap: HashMap<String, Value>)  -> Self {
         return MyWindowPlugin {
             window_width: configmap.get("window_width")
                 .and_then(|v| v.as_f64())
