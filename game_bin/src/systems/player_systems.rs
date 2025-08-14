@@ -1,6 +1,7 @@
 use bevy::{prelude::*, sprite::Anchor};
 use crate::components::{character_component::Character, animation_state_component::AnimationState, player_component::Player};
 use crate::configs::sprite_config::SpriteConfig;
+use crate::utils::enums::CharacterDirection;
 
 pub fn spawn_player(
     mut commands: Commands,
@@ -32,7 +33,7 @@ pub fn spawn_player(
             timer: Timer::from_seconds(character_sprite_config.animation_frame_duration, TimerMode::Repeating),
             is_moving: false,
             current_frame_x: 1.0,
-            current_frame_y: 0.0,
+            current_facing_direction: CharacterDirection::Down,
         },
         SpriteSheetBundle {
             texture: texture_handle,
@@ -64,23 +65,22 @@ pub fn player_input_system(
     let mut delta_y = 0.0;
     if keyboard_input.pressed(KeyCode::ArrowLeft) {
         delta_x -= 1.0;
-        animation_state.current_frame_y = 1.0;
+        animation_state.current_facing_direction = CharacterDirection::Left;
     }
     if keyboard_input.pressed(KeyCode::ArrowRight) {
         delta_x += 1.0;
-        animation_state.current_frame_y = 2.0;
+        animation_state.current_facing_direction = CharacterDirection::Right;
     }
     if keyboard_input.pressed(KeyCode::ArrowDown) {
         delta_y -= 1.0;
-        animation_state.current_frame_y = 0.0;
+        animation_state.current_facing_direction = CharacterDirection::Down;
     }
     if keyboard_input.pressed(KeyCode::ArrowUp) {
         delta_y += 1.0;
-        animation_state.current_frame_y = 3.0;
+        animation_state.current_facing_direction = CharacterDirection::Up;
     }
     animation_state.is_moving = delta_x != 0.0 || delta_y != 0.0;
     if !animation_state.is_moving {
-        animation_state.current_frame_x = 1.0;
         animation_state.timer.reset();
     }
 }
