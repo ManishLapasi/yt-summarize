@@ -1,0 +1,12 @@
+[package]
+name = "email_service"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.99"
+axum = "0.8.4"
+dotenvy = "0.15.7"
+lettre = { version = "0.11.18", features = ["tokio1", "tokio1-native-tls"] }
+serde = { version = "1.0.219", features = ["derive"] }
+tokio = { version = "1.47.1", features = ["rt-multi-thread"] }

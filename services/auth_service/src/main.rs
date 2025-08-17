@@ -1,18 +1,21 @@
 use std::{env, u16};
 use anyhow::{Context, Result as AnyhowResult};
-use auth_service::{load_certs, create_user, verify_user, update_user_password};
+use auth_service::{AppState, load_certs, create_user, verify_user, update_user_password};
 use rustls::ClientConfig;
 use tokio_postgres::{config::SslMode, Config as TokioConfig};
 use tokio_postgres_rustls::MakeRustlsConnect;
 use deadpool_postgres::{Manager, ManagerConfig, Pool, RecyclingMethod};
 use dotenvy::from_filename;
-use axum::{routing, Router, serve, Extension};
+use axum::{routing, Router, serve};
+use reqwest::Client as ReqwestClient;
 
 #[tokio::main]
 async fn main() -> AnyhowResult<()> {
     
     from_filename("src/config/.env")
         .with_context(|| format!("Error while reading from .env file"))?;
+    let email_service_endpoint = env::var("email_service_endpoint")
+        .with_context(|| format!("Key `email_service_endpoint` missing from .env file"))?;
 
     let cert_store = load_certs("src/config/ca.pem")
         .with_context(|| format!("Error while adding cert store"))
@@ -53,13 +56,13 @@ async fn main() -> AnyhowResult<()> {
         .build()
         .expect("Failed to create connection pool");
     println!("Connected!");
-
+    let http_client = ReqwestClient::new();
     let app = Router::new()
         .route("/", routing::get(|| async { "Hello world!" }))
         .route("/user/create", routing::post(create_user))
         .route("/user/verify", routing::post(verify_user))
         .route("/user/update_password", routing::post(update_user_password))
-        .layer(Extension(pool));
+        .with_state(AppState { pool, email_service_endpoint, http_client });
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
     serve(listener, app).await.unwrap();
 

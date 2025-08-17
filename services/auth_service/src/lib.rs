@@ -1,25 +1,28 @@
 use std::{
-    fs::{read_to_string, File}, io::{BufReader, Error, ErrorKind, Result}
+    fs::File, io::{BufReader, Error, ErrorKind, Result}
 };
 use axum::{
     http::StatusCode, 
     response::IntoResponse, 
-    extract::{Extension, Json},
+    extract::{State, Json},
     debug_handler,
 };
 use rustls::RootCertStore;
 use rustls_pemfile::certs as rustls_pemfile_certs;
-use tokio_postgres::Client;
 use deadpool_postgres::Pool;
-use anyhow::{
-    Context, 
-    Result as AnyhowResult
-};
-use serde::Deserialize;
+use serde::{Serialize, Deserialize};
 use bcrypt::{hash as bcrypt_hash, DEFAULT_COST};
 use rand_distr::Alphanumeric;
 use rand::{distr::SampleString, rng};
 use uuid::Uuid;
+use reqwest::Client as ReqwestClient;
+
+#[derive(Clone)]
+pub struct AppState {
+    pub pool: Pool,
+    pub email_service_endpoint: String,
+    pub http_client: ReqwestClient
+}
 
 #[derive(Debug, Deserialize)]
 pub struct CreateUserRequest {
@@ -40,6 +43,14 @@ pub struct UpdateUserPasswordRequest {
     password: String
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+pub struct EmailRequest {
+    username: String,
+    email: String,
+    subject: String,
+    body: String
+}
+
 pub fn load_certs(path: &str) -> Result<RootCertStore>  {
     let mut cert_store = RootCertStore::empty();
     let mut reader = BufReader::new(File::open(path)?);
@@ -57,11 +68,18 @@ pub fn load_certs(path: &str) -> Result<RootCertStore>  {
     }
 }
 
-pub async fn exec_sql_file(client: &Client, path: &str) -> AnyhowResult<()> {
-    let sql_script = read_to_string(path)
-        .with_context(|| format!("Failed to read SQL file at {}", path))?;
-    client.batch_execute(&sql_script).await?;
-    Ok(())
+pub async fn send_email(username: String, email: String, token: String, client: ReqwestClient, endpoint: String){
+    println!("Sending email...");
+    match &client.post(endpoint)
+        .json(&EmailRequest{username: username, email: email, subject: String::from("Here's your token!"), body: token})
+        .send().await {
+        Ok(_) => {
+            println!("Sent email successfully!");
+        },
+        Err(e) => {
+            println!("Error while sending email {}", e);
+        }
+    } 
 }
 
 pub fn generate_random_token(length: usize) -> String {
@@ -71,11 +89,11 @@ pub fn generate_random_token(length: usize) -> String {
 
 #[debug_handler]
 pub async fn create_user(
-    Extension(pool): Extension<Pool>,
+    State(app_state): State<AppState>,
     Json(payload): Json<CreateUserRequest>
 ) -> impl IntoResponse {
     println!("Creating user...");
-    let mut client = pool.get().await.expect("Error while getting from pool");
+    let mut client = app_state.pool.get().await.expect("Error while getting from pool");
     match client
         .query("Select 1 from users where username = $1", &[&payload.username])
         .await {
@@ -125,6 +143,9 @@ pub async fn create_user(
             return (StatusCode::INTERNAL_SERVER_ERROR, "An unexplainable error occurred, contact the administrator");
         }
     };
+    tokio::spawn(async move {
+        send_email(String::from(payload.username), String::from(payload.email), String::from(token), app_state.http_client.clone(), String::from(app_state.email_service_endpoint)).await;
+    });
     println!("Commiting transaction...");
     match transaction.commit().await {
         Ok(_) => {},
@@ -138,11 +159,11 @@ pub async fn create_user(
 
 #[axum::debug_handler]
 pub async fn verify_user( 
-    Extension(pool): Extension<Pool>,
+    State(app_state): State<AppState>,
     Json(payload): Json<VerifyUserRequest> 
 ) -> impl IntoResponse {
     println!("Verifying user...");
-    let client = pool.get().await.expect("Error getting from pool");
+    let client = app_state.pool.get().await.expect("Error getting from pool");
     match client.query(
         "SELECT 1
         FROM
@@ -172,11 +193,11 @@ pub async fn verify_user(
 
 #[axum::debug_handler]
 pub async fn update_user_password(
-    Extension(pool): Extension<Pool>,
+    State(app_state): State<AppState>,
     Json(payload): Json<UpdateUserPasswordRequest> 
 ) -> impl IntoResponse {
     println!("Updating user info (password)...");
-    let client = pool.get().await.expect("Error getting from pool");
+    let client = app_state.pool.get().await.expect("Error getting from pool");
     let hashed_password = match bcrypt_hash(&payload.password, DEFAULT_COST) {
         Ok(hashed_val) => hashed_val,
         Err(_) => {
