@@ -19,6 +19,7 @@ use serde::Deserialize;
 use bcrypt::{hash as bcrypt_hash, DEFAULT_COST};
 use rand_distr::Alphanumeric;
 use rand::{distr::SampleString, rng};
+use uuid::Uuid;
 
 #[derive(Debug, Deserialize)]
 pub struct CreateUserRequest {
@@ -87,6 +88,7 @@ pub async fn create_user(
                 return (StatusCode::INTERNAL_SERVER_ERROR, "An unexplainable error occurred, contact the administrator!");
             }
     };
+    println!("Hashing password...");
     let hashed_password = match bcrypt_hash(&payload.password, DEFAULT_COST) {
         Ok(hashed_val) => hashed_val,
         Err(_) => {
@@ -94,6 +96,7 @@ pub async fn create_user(
             return (StatusCode::INTERNAL_SERVER_ERROR, "An unexplainable error occurred, contact the administrator");
         }
     };
+    println!("Initializing transaction handler...");
     let transaction = match client.transaction().await {
         Ok(tx) => tx,
         Err(e) => {
@@ -101,30 +104,35 @@ pub async fn create_user(
             return (StatusCode::INTERNAL_SERVER_ERROR, "An unexplainable error occurred, contact the administrator");
         }
     };
-    let user_id: i32 = match transaction
-        .query_one("Insert into users (username, email, password_hash) returning user_id", &[&payload.username, &payload.email, &hashed_password])
+    println!("Updating database...");
+    let user_id: Uuid = match transaction
+        .query_one("Insert into users (username, email, password_hash) values ($1, $2, $3) returning user_id", &[&payload.username, &payload.email, &hashed_password])
         .await {
-        Ok(row) => row.get(0),
-        Err(_) => {
+        Ok(row) => row.get("user_id"),
+        Err(e) => {
+            eprintln!("{}", e);
             return (StatusCode::INTERNAL_SERVER_ERROR, "An unexplainable error occurred, contact the administrator");       
         }
     };
+    println!("Generating token...");
     let token = generate_random_token(8);
+    println!("Updating database...");
     match transaction
-        .execute("Insert into verification_tokens (user_id, token)", &[&user_id, &token])
+        .execute("Insert into verification_tokens (user_id, token) values ($1, $2)", &[&user_id, &token])
         .await {
         Ok(_) => {},
         Err(_) => {
             return (StatusCode::INTERNAL_SERVER_ERROR, "An unexplainable error occurred, contact the administrator");
         }
-    }
+    };
+    println!("Commiting transaction...");
     match transaction.commit().await {
         Ok(_) => {},
         Err(_) => {
             return (StatusCode::INTERNAL_SERVER_ERROR, "An unexplainable error occurred, contact the administrator");
         }
     }
-
+    println!("Created user!");
     return (StatusCode::OK, "Created user!");
 }
 
@@ -144,7 +152,11 @@ pub async fn verify_user(
         WHERE
             u.username = $1 AND u.is_verified = FALSE AND t.token = $2 AND t.created_at >= NOW() - INTERVAL '15 minutes'",
         &[&payload.username, &payload.token]).await {
-        Ok(_) => {},
+        Ok(rows) => {
+            if rows.is_empty() {
+                return (StatusCode::NOT_FOUND, "That token seems incorrect, check your email!");
+            }
+        },
         Err(_) => {
             return (StatusCode::INTERNAL_SERVER_ERROR, "An unexplainable error occurred, contact the administrator");
         }

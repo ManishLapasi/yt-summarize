@@ -15,5 +15,6 @@ rustls = "0.23.31"
 rustls-pemfile = "2.2.0"
 serde = { version = "1.0.219", features = ["derive"] }
 tokio = { version = "1.47.1", features = ["full"] }
-tokio-postgres = "0.7.13"
+tokio-postgres = { version = "0.7.13", features = ["with-uuid-1"] }
 tokio-postgres-rustls = "0.13.0"
+uuid = { version = "1.18.0", features = ["v4", "serde"] }
