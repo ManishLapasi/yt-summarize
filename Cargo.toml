@@ -1,0 +1,11 @@
+[package]
+name = "mygame"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+members = [
+    "game_client",
+    "game_server",
+    "game_common",
+]
