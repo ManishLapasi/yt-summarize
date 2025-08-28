@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 use serde_yaml::Value;
-use bevy::utils::HashMap;
+use bevy::platform::collections::HashMap;
 
 #[derive(Component, Debug)]
 pub struct Character {

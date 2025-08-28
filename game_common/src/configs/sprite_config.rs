@@ -1,5 +1,5 @@
 use bevy::prelude::Resource;
-use bevy::utils::HashMap;
+use bevy::platform::collections::HashMap;
 use serde_yaml::Value;
 
 #[derive(Resource)]

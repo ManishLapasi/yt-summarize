@@ -3,7 +3,7 @@ use std::io::Error as IOError;
 use serde_yaml::{Value, Error as YamlError};
 use thiserror::Error;
 use std::path::Path;
-use bevy::utils::HashMap;
+use bevy::platform::collections::HashMap;
 
 #[derive(Error, Debug)]
 pub enum ConfigError {

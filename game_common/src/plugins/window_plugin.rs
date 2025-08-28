@@ -1,5 +1,5 @@
 use bevy::prelude::*;
-use bevy::utils::HashMap;
+use bevy::platform::collections::HashMap;
 use bevy::window::PresentMode;
 use serde_yaml::Value;
 
