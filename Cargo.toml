@@ -7,5 +7,5 @@ edition = "2024"
 members = [
     "game_client",
     "game_server",
-    "game_common",
+    "game_common", "game_ui",
 ]
