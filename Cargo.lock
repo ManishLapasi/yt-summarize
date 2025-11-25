@@ -2175,8 +2175,8 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "bevy",
- "bevy_renet",
  "game_common",
+ "game_ui",
  "serde",
  "serde_yaml",
  "thiserror 1.0.69",
@@ -2200,6 +2200,18 @@ dependencies = [
  "anyhow",
  "bevy",
  "bevy_renet",
+ "game_common",
+ "serde",
+ "serde_yaml",
+ "thiserror 1.0.69",
+]
+
+[[package]]
+name = "game_ui"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "bevy",
  "game_common",
  "serde",
  "serde_yaml",

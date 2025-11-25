@@ -4,6 +4,8 @@ use serde_yaml::{Value, Error as YamlError};
 use thiserror::Error;
 use std::path::Path;
 use bevy::platform::collections::HashMap;
+use bevy::prelude::*;
+use crate::utils::enums::GameState;
 
 #[derive(Error, Debug)]
 pub enum ConfigError {
@@ -29,4 +31,10 @@ pub fn load_from_file(filepath: &String) -> HashMap<String, Value> {
         }
     };
     return config;
+}
+
+pub fn log_state_change(
+    current_game_state: Res<State<GameState>>
+) {
+    println!("Game State changed to {:?}", current_game_state.get());
 }
