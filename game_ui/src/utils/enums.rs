@@ -1,8 +1,9 @@
 use bevy::prelude::*;
 
-#[derive(Component)]
+#[derive(Component, Debug)]
 pub enum MenuButtonAction {
     Play,
+    Save,
     Settings,
     Quit,
 }

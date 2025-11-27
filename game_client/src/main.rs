@@ -1,25 +1,29 @@
 use bevy::prelude::*;
-use game_common::{self, utils::enums::{GameState, MenuState}};
+use game_common::{self, utils::enums::{GameState, MenuState, Persistable}};
 use game_ui::{self, configs::{directional_navigation_config, input_dispatch_config}};
 use anyhow::{Result as AnyhowResult, Error as AnyhowError};
 //use bevy_renet::netcode::{ClientAuthentication, NetcodeClientTransport};
 //use std::{net::UdpSocket, time::Duration};
+use std::path::Path;
 
 fn main() -> AnyhowResult<(), AnyhowError> {
-    
-    let window_config = game_common::configs::window_config::MyWindowConfig::new(game_common::utils::helpers::load_from_file(&"../config/global.yaml".to_string()));
-    let sprite_config = game_common::configs::sprite_config::SpriteConfig::new(game_common::utils::helpers::load_from_file(&"../config/player.yaml".to_string()));
-    let asset_config = game_common::configs::asset_config::MyAssetConfig::new(); 
+ 
+    let config_dir = "../config/";
+    let assets_dir = "../assets/";
+    let file_systems = game_common::utils::enums::FileSystems::new(String::from(config_dir), String::from(assets_dir));
+    let my_config = game_common::configs::config::MyConfig::load(Path::new(&format!("{}/{}", file_systems.config_dir, "save_data.yaml")));
+    let asset_config = game_common::configs::asset_config::MyAssetConfig::new(format!("{}",file_systems.assets_dir));
     let input_dispatch_config = game_ui::configs::input_dispatch_config::MyInputDispatchConfig::new();
     let directional_navigation_config= game_ui::configs::directional_navigation_config::MyDirectionalNavigationConfig::new();
 
     App::new()
         .add_plugins(
-            game_common::plugins::default_plugin::MyDefaultPlugin::new(window_config, asset_config)
+            game_common::plugins::default_plugin::MyDefaultPlugin::new(my_config.window_config.clone(), asset_config)
         )
         .init_state::<game_common::utils::enums::GameState>()
         .init_state::<game_common::utils::enums::MenuState>()
-        .insert_resource(sprite_config)
+        .insert_resource(file_systems)
+        .insert_resource(my_config) 
         .insert_resource(ClearColor(Color::BLACK))
         //.insert_resource(renet_client_transport())
         .add_plugins(game_common::plugins::character_plugin::CharacterPlugin)

@@ -31,7 +31,6 @@ impl Plugin for MyUIPlugin {
             ))
             .add_systems(
                 Update, (
-                    crate::systems::menu_system::menu_action.run_if(not(in_state(MenuState::Disabled))),
                     crate::systems::menu_system::highlight_focused_element.run_if(not(in_state(MenuState::Disabled))),
                     crate::systems::menu_system::menu_navigation_action.run_if(not(in_state(MenuState::Disabled))),
             ))

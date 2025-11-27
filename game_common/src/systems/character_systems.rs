@@ -1,5 +1,6 @@
 use bevy::{math::Vec3, prelude::*};
 use crate::components::{character_component::Character, animation_state_component::AnimationState};
+use crate::configs::config::MyConfig;
 use crate::utils::enums::CharacterDirection;
 
 pub fn character_movement_system(
@@ -8,6 +9,7 @@ pub fn character_movement_system(
         &mut AnimationState,
         &mut Transform
     )>,
+    mut my_config: ResMut<MyConfig>,
     time: Res<Time>
 ) {
     for (character, mut animation_state, mut transform) in query.iter_mut() {
@@ -24,6 +26,7 @@ pub fn character_movement_system(
         }
         let movement_delta = movement_vector * character.speed * time.delta_secs();
         transform.translation += movement_delta;
+        my_config.player_config.pos = (my_config.player_config.pos.0 + movement_delta.x, my_config.player_config.pos.1 + movement_delta.y);
     }
 }
 
