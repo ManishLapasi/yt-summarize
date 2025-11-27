@@ -1,6 +1,6 @@
 use bevy::{prelude::*, sprite::Anchor, math::UVec2};
 use crate::components::{character_component::Character, animation_state_component::AnimationState, player_component::Player};
-use crate::configs::sprite_config::SpriteConfig;
+use crate::configs::config::MyConfig;
 use crate::utils::enums::CharacterDirection;
 
 #[derive(Bundle)]
@@ -18,11 +18,11 @@ pub fn spawn_player(
     mut commands: Commands,
     mut texture_atlases_layouts: ResMut<Assets<TextureAtlasLayout>>,
     asset_server: Res<AssetServer>,
-    character_sprite_config: Res<SpriteConfig>,
+    my_config: Res<MyConfig>
 ) {
 
     let texture_atlas_layout = TextureAtlasLayout::from_grid(
-        UVec2::new(character_sprite_config.sprite_width as u32, character_sprite_config.sprite_height as u32),
+        UVec2::new(my_config.sprite_config.sprite_width as u32, my_config.sprite_config.sprite_height as u32),
         3,
         4,
         None,
@@ -30,7 +30,7 @@ pub fn spawn_player(
     );
     let texture_atlas_layout_handle = texture_atlases_layouts.add(texture_atlas_layout);
 
-    let initial_pos = Vec3::new(0.0, 0.0, 0.0);
+    let initial_pos = Vec3::new(my_config.player_config.pos.0, my_config.player_config.pos.1, 0.0);
 
     commands.spawn( PlayerBundle {
         player: Player,
@@ -40,7 +40,7 @@ pub fn spawn_player(
             size: 32.0,
         },
         animation_state: AnimationState {
-            timer: Timer::from_seconds(character_sprite_config.animation_frame_duration, TimerMode::Repeating),
+            timer: Timer::from_seconds(my_config.sprite_config.animation_frame_duration, TimerMode::Repeating),
             is_moving: false,
             current_frame_x: 1.0,
             current_facing_direction: CharacterDirection::Down,

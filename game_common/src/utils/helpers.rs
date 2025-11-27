@@ -1,9 +1,8 @@
-use std::fs::read_to_string;
+use std::{fs::File, io::BufReader};
 use std::io::Error as IOError;
+use std::{fs, process};
 use serde_yaml::{Value, Error as YamlError};
 use thiserror::Error;
-use std::path::Path;
-use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use crate::utils::enums::GameState;
 
@@ -15,22 +14,24 @@ pub enum ConfigError {
     Yaml(#[from] YamlError)
 }
 
-pub fn load_from_file(filepath: &String) -> HashMap<String, Value> {
-    let file_content = match read_to_string(Path::new(filepath)) {
-        Ok(content) => content,
+pub fn load_from_file(filepath: &String) -> serde_yaml::Value {
+    match File::open(filepath) {
+        Ok(_file) => {
+            match serde_yaml::from_reader(BufReader::new(_file)) {
+                Ok(_yaml_reader) => {
+                    return _yaml_reader;
+                }
+                Err(e) => {
+                    println!("File exists but corrupted!");
+                    process::exit(1);
+                }
+            } 
+        }
         Err(e) => {
-            eprintln!("Failed to read file @ {:?} with error: {:?}", filepath, e);
-            return HashMap::new();
+            println!("Error while opening file {filepath} - {e}");
+            process::exit(1);
         }
     };
-    let config: HashMap<String, Value> = match serde_yaml::from_str(&file_content) {
-        Ok(content) => content,
-        Err(e) => {
-            eprintln!("Read file @ {:?} but yaml parse error: {:?}", filepath, e);
-            return HashMap::new();
-        }
-    };
-    return config;
 }
 
 pub fn log_state_change(

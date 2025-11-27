@@ -1,19 +1,19 @@
 use bevy::state::app::StatesPlugin;
 use bevy::{prelude::* ,app::Plugin, DefaultPlugins};
-use crate::plugins::window_plugin::{MyWindowPlugin};
-use crate::plugins::asset_plugin::{MyAssetPlugin};
+use crate::configs::window_config::MyWindowConfig;
+use crate::configs::asset_config::MyAssetConfig;
 
 
 pub struct MyDefaultPlugin {
-    window_plugin: MyWindowPlugin,
-    asset_plugin: MyAssetPlugin,
+    window_config: MyWindowConfig,
+    asset_config: MyAssetConfig,
 }
 
 impl MyDefaultPlugin {
-    pub fn new(window_plugin: MyWindowPlugin, asset_plugin: MyAssetPlugin) -> Self {
+    pub fn new(window_config: MyWindowConfig, asset_config: MyAssetConfig) -> Self {
         return MyDefaultPlugin { 
-            window_plugin: window_plugin,
-            asset_plugin: asset_plugin,
+            window_config: window_config,
+            asset_config: asset_config,
         }
     }
 }
@@ -26,15 +26,15 @@ impl Plugin for MyDefaultPlugin {
                     WindowPlugin {
                         primary_window: Some ( Window {
                             title: "my game".to_string(),
-                            resolution: (self.window_plugin.window_width, self.window_plugin.window_height).into(),
-                            resizable: self.window_plugin.resizable,
-                            present_mode: self.window_plugin.present_mode,
+                            resolution: (self.window_config.window_width, self.window_config.window_height).into(),
+                            resizable: self.window_config.resizable,
+                            present_mode: self.window_config.present_mode,
                             ..default()}),
                         ..default()
                     })
                 .set(
                     AssetPlugin {
-                        file_path: self.asset_plugin.file_path.clone(),
+                        file_path: self.asset_config.file_path.clone(),
                         ..default()
                     })
                 .set(

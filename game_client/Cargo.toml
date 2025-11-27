@@ -6,7 +6,7 @@ edition = "2024"
 [dependencies]
 game_common = { path = "../game_common/" }
 game_ui = { path = "../game_ui/" }
-bevy = "0.16"
+bevy = { version = "0.16", features = ["serialize"]}
 thiserror= "1.0"
 serde = { version = "1.0", features = ["derive"] }
 serde_yaml = "0.9"
