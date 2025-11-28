@@ -68,14 +68,14 @@ pub fn player_input_system(
         println!("No player found");
         return;
     }
-    let (character, mut animation_state) = match query.single_mut() {
+    let (player, mut animation_state) = match query.single_mut() {
         Ok(x) => x,
         Err(_) => {
             println!("Error with query");
             return;
         }
     };
-    if !character.movable {return;}
+    if !player.movable {return;}
     let mut delta_x = 0.0;
     let mut delta_y = 0.0;
     if keyboard_input.pressed(KeyCode::ArrowLeft) {
@@ -100,3 +100,31 @@ pub fn player_input_system(
     }
 }
 
+pub fn player_movement_system(
+    mut query: Query<(
+        &Character,
+        &mut AnimationState,
+        &mut Transform
+    ), With<Player>>,
+    mut my_config: ResMut<MyConfig>,
+    time: Res<Time>
+) {
+    if query.is_empty() {
+        println!("No player found");
+        return;
+    }
+    let (player, mut animation_state, mut transform) = match query.single_mut() {
+        Ok(x) => x,
+        Err(_) => {
+            println!("Error with query");
+            return;
+        }
+    };
+    if !player.movable || !animation_state.is_moving {
+        animation_state.current_frame_x = 1.0;
+    } else {
+        let movement_delta = crate::systems::character_systems::apply_character_movement(&animation_state.current_facing_direction, player.speed, time.delta_secs());
+        transform.translation += movement_delta;
+        my_config.player_config.pos = (my_config.player_config.pos.0 + movement_delta.x, my_config.player_config.pos.1 + movement_delta.y);
+    }
+}

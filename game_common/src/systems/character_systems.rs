@@ -1,15 +1,30 @@
 use bevy::{math::Vec3, prelude::*};
+use crate::components::player_component::Player;
 use crate::components::{character_component::Character, animation_state_component::AnimationState};
 use crate::configs::config::MyConfig;
 use crate::utils::enums::CharacterDirection;
+
+pub fn apply_character_movement(
+    current_facing_direction: &CharacterDirection,
+    speed: f32,
+    delta_time: f32
+) -> Vec3 {
+    let mut movement_vector = Vec3::ZERO;
+    match current_facing_direction {
+        CharacterDirection::Down => movement_vector.y = -1.0,
+        CharacterDirection::Left => movement_vector.x = -1.0,
+        CharacterDirection::Right => movement_vector.x = 1.0,
+        CharacterDirection::Up => movement_vector.y = 1.0,
+    }
+    return movement_vector * speed * delta_time;
+}
 
 pub fn character_movement_system(
     mut query: Query<(
         &Character,
         &mut AnimationState,
         &mut Transform
-    )>,
-    mut my_config: ResMut<MyConfig>,
+    ), Without<Player>>,
     time: Res<Time>
 ) {
     for (character, mut animation_state, mut transform) in query.iter_mut() {
@@ -17,16 +32,8 @@ pub fn character_movement_system(
             animation_state.current_frame_x = 1.0;
             continue;
         }
-        let mut movement_vector = Vec3::ZERO;
-        match animation_state.current_facing_direction {
-            CharacterDirection::Down => movement_vector.y = -1.0,
-            CharacterDirection::Left => movement_vector.x = -1.0,
-            CharacterDirection::Right => movement_vector.x = 1.0,
-            CharacterDirection::Up => movement_vector.y = 1.0,
-        }
-        let movement_delta = movement_vector * character.speed * time.delta_secs();
+        let movement_delta = apply_character_movement(&animation_state.current_facing_direction, character.speed, time.delta_secs());
         transform.translation += movement_delta;
-        my_config.player_config.pos = (my_config.player_config.pos.0 + movement_delta.x, my_config.player_config.pos.1 + movement_delta.y);
     }
 }
 

@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 use game_common::{self, utils::enums::{GameState, MenuState, Persistable}};
-use game_ui::{self, configs::{directional_navigation_config, input_dispatch_config}};
+use game_ui;
 use anyhow::{Result as AnyhowResult, Error as AnyhowError};
 //use bevy_renet::netcode::{ClientAuthentication, NetcodeClientTransport};
 //use std::{net::UdpSocket, time::Duration};
