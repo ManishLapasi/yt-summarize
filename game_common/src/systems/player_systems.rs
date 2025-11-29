@@ -1,6 +1,7 @@
 use bevy::{prelude::*, sprite::Anchor, math::UVec2};
+use crate::components::character_component::CharacterTimer;
 use crate::components::{character_component::Character, animation_state_component::AnimationState, player_component::Player};
-use crate::configs::config::MyConfig;
+use crate::configs::config::{MyConfig, MySettingsConfig};
 use crate::utils::enums::CharacterDirection;
 
 #[derive(Bundle)]
@@ -8,6 +9,7 @@ pub struct PlayerBundle {
     pub player: Player,
     pub character: Character,
     pub animation_state: AnimationState,
+    pub timer: CharacterTimer,
     pub sprite: Sprite,
     pub transform: Transform,
     pub global_transform: GlobalTransform,
@@ -34,24 +36,19 @@ pub fn spawn_player(
 
     commands.spawn( PlayerBundle {
         player: Player,
-        character: Character {
+        character: crate::components::character_component::Character{
             movable: true,
-            speed: 100.0,
-            size: 32.0,
+            ..default()
         },
-        animation_state: AnimationState {
-            timer: Timer::from_seconds(my_config.sprite_config.animation_frame_duration, TimerMode::Repeating),
-            is_moving: false,
-            current_frame_x: 1.0,
-            current_facing_direction: CharacterDirection::Down,
-        },
+        animation_state: crate::components::animation_state_component::AnimationState::default(), 
+        timer: crate::components::character_component::CharacterTimer::default(),
         sprite: Sprite {
             texture_atlas: Some(TextureAtlas { 
                 layout: texture_atlas_layout_handle,
                 index: 1
             }),
             anchor: Anchor::Center,
-            image: asset_server.load("Male.png"),
+            image: asset_server.load(&my_config.sprite_config.sprite_path),
             ..default()
         },
         transform: Transform::from_translation(initial_pos),
@@ -62,41 +59,46 @@ pub fn spawn_player(
 
 pub fn player_input_system(
     keyboard_input: Res<ButtonInput<KeyCode>>,
-    mut query: Query<(&Character, &mut AnimationState), With<Player>>,
+    settings_config: Res<MySettingsConfig>,
+    mut query: Query<(&mut Character,&mut CharacterTimer, &mut AnimationState), With<Player>>,
 ) {
     if query.is_empty() {
         println!("No player found");
         return;
     }
-    let (player, mut animation_state) = match query.single_mut() {
+    let (mut player, mut character_timer, mut animation_state) = match query.single_mut() {
         Ok(x) => x,
-        Err(_) => {
-            println!("Error with query");
+        Err(e) => {
+            println!("Error with query - {}", e);
             return;
         }
     };
     if !player.movable {return;}
     let mut delta_x = 0.0;
     let mut delta_y = 0.0;
-    if keyboard_input.pressed(KeyCode::ArrowLeft) {
+    match keyboard_input.pressed(settings_config.controls_config.modifier) {
+        true => player.is_sprinting = true,
+        false => player.is_sprinting = false 
+    }
+    if keyboard_input.pressed(settings_config.controls_config.left) {
         delta_x -= 1.0;
         animation_state.current_facing_direction = CharacterDirection::Left;
     }
-    if keyboard_input.pressed(KeyCode::ArrowRight) {
+    if keyboard_input.pressed(settings_config.controls_config.right) {
         delta_x += 1.0;
         animation_state.current_facing_direction = CharacterDirection::Right;
     }
-    if keyboard_input.pressed(KeyCode::ArrowDown) {
+    if keyboard_input.pressed(settings_config.controls_config.down) {
         delta_y -= 1.0;
         animation_state.current_facing_direction = CharacterDirection::Down;
     }
-    if keyboard_input.pressed(KeyCode::ArrowUp) {
+    if keyboard_input.pressed(settings_config.controls_config.up) {
         delta_y += 1.0;
         animation_state.current_facing_direction = CharacterDirection::Up;
     }
     animation_state.is_moving = delta_x != 0.0 || delta_y != 0.0;
     if !animation_state.is_moving {
-        animation_state.timer.reset();
+        character_timer.timer.reset();
     }
 }
 
@@ -115,15 +117,18 @@ pub fn player_movement_system(
     }
     let (player, mut animation_state, mut transform) = match query.single_mut() {
         Ok(x) => x,
-        Err(_) => {
-            println!("Error with query");
+        Err(e) => {
+            println!("Error with query - {}", e);
             return;
         }
     };
     if !player.movable || !animation_state.is_moving {
         animation_state.current_frame_x = 1.0;
     } else {
-        let movement_delta = crate::systems::character_systems::apply_character_movement(&animation_state.current_facing_direction, player.speed, time.delta_secs());
+        let movement_delta = match player.is_sprinting {
+            true => crate::systems::character_systems::apply_character_movement(&animation_state.current_facing_direction, 2.0*player.speed, time.delta_secs()),
+            false => crate::systems::character_systems::apply_character_movement(&animation_state.current_facing_direction, player.speed, time.delta_secs()),
+        };
         transform.translation += movement_delta;
         my_config.player_config.pos = (my_config.player_config.pos.0 + movement_delta.x, my_config.player_config.pos.1 + movement_delta.y);
     }
