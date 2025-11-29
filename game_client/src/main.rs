@@ -1,9 +1,7 @@
 use bevy::prelude::*;
-use game_common::{self, utils::enums::{GameState, MenuState, Persistable}};
+use game_common::{self, utils::enums::{GameState, Persistable}};
 use game_ui;
 use anyhow::{Result as AnyhowResult, Error as AnyhowError};
-//use bevy_renet::netcode::{ClientAuthentication, NetcodeClientTransport};
-//use std::{net::UdpSocket, time::Duration};
 use std::path::Path;
 
 fn main() -> AnyhowResult<(), AnyhowError> {
@@ -23,7 +21,6 @@ fn main() -> AnyhowResult<(), AnyhowError> {
         .insert_resource(settings_config)
         .insert_resource(asset_config)
         .insert_resource(ClearColor(Color::BLACK))
-        //.insert_resource(renet_client_transport())
         .add_plugins(game_common::plugins::default_plugin::MyDefaultPlugin)
         .init_state::<game_common::utils::enums::GameState>()
         .init_state::<game_common::utils::enums::MenuState>()
