@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use bevy::{
-    app::AppExit, color::palettes::css::{CRIMSON, GREEN, WHITE, BLUE}, ecs::spawn::SpawnIter, input_focus::{ directional_navigation::{DirectionalNavigation, DirectionalNavigationMap}, InputFocus, InputFocusVisible }, math::CompassOctant, prelude::*
+    app::AppExit, color::palettes::css::{CRIMSON, GREEN, WHITE, BLUE}, input_focus::{ directional_navigation::{DirectionalNavigation, DirectionalNavigationMap}, InputFocus, InputFocusVisible }, math::CompassOctant, prelude::*
 };
 use game_common::{configs::config::{MyConfig, MySettingsConfig}, utils::enums::{GameState, MenuState, Persistable}};
 use crate::utils::enums::{MenuButtonAction, Menu};
@@ -86,7 +86,7 @@ pub fn menu_navigation_action (
                 println!("Navigated to {entity}")
             }
             Err(e) => {
-                println!("Error navigating")
+                println!("Error navigating - {}", e)
             }
         }
     } else if keyboard_input.just_pressed(KeyCode::ArrowUp)  {
@@ -95,7 +95,7 @@ pub fn menu_navigation_action (
                 println!("Navigated to {entity}")
             }
             Err(e) => {
-                println!("Error navigating")
+                println!("Error navigating - {}", e)
             }
         }
     } else if keyboard_input.just_pressed(KeyCode::Enter) {

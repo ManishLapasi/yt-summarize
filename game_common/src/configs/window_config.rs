@@ -1,6 +1,5 @@
 use bevy::window::PresentMode;
 use serde::{Deserialize, Serialize};
-use serde_yaml::Value;
 
 use crate::utils::enums::Persistable;
 

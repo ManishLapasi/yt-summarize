@@ -1,21 +1,19 @@
 use bevy::input_focus::
 {
-    directional_navigation::{
-        self, DirectionalNavigation, DirectionalNavigationMap, DirectionalNavigationPlugin
-    },
-    InputDispatchPlugin, InputFocus, InputFocusVisible,
+    directional_navigation::DirectionalNavigationPlugin,
+    InputDispatchPlugin, InputFocusVisible,
 };
 use bevy::{prelude::* ,app::Plugin};
 use game_common::utils::enums::MenuState;
 
 pub struct MyUIPlugin {
-    input_dispatch_config: crate::configs::input_dispatch_config::MyInputDispatchConfig,
-    directional_navigation_config: crate::configs::directional_navigation_config::MyDirectionalNavigationConfig
+    _input_dispatch_config: crate::configs::input_dispatch_config::MyInputDispatchConfig,
+    _directional_navigation_config: crate::configs::directional_navigation_config::MyDirectionalNavigationConfig
 }
 
 impl MyUIPlugin {
     pub fn new(input_dispatch_config: crate::configs::input_dispatch_config::MyInputDispatchConfig, directional_navigation_config: crate::configs::directional_navigation_config::MyDirectionalNavigationConfig) -> Self {
-        return MyUIPlugin { input_dispatch_config: input_dispatch_config, directional_navigation_config: directional_navigation_config}
+        return MyUIPlugin { _input_dispatch_config: input_dispatch_config, _directional_navigation_config: directional_navigation_config}
     }
 }
 
