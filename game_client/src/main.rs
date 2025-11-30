@@ -1,9 +1,7 @@
 use bevy::prelude::*;
-use game_common::{self, utils::enums::{GameState, MenuState, Persistable}};
-use game_ui::{self, configs::{directional_navigation_config, input_dispatch_config}};
+use game_common::{self, utils::enums::{GameState, Persistable}};
+use game_ui;
 use anyhow::{Result as AnyhowResult, Error as AnyhowError};
-//use bevy_renet::netcode::{ClientAuthentication, NetcodeClientTransport};
-//use std::{net::UdpSocket, time::Duration};
 use std::path::Path;
 
 fn main() -> AnyhowResult<(), AnyhowError> {
@@ -12,20 +10,20 @@ fn main() -> AnyhowResult<(), AnyhowError> {
     let assets_dir = "../assets/";
     let file_systems = game_common::utils::enums::FileSystems::new(String::from(config_dir), String::from(assets_dir));
     let my_config = game_common::configs::config::MyConfig::load(Path::new(&format!("{}/{}", file_systems.config_dir, "save_data.yaml")));
+    let settings_config = game_common::configs::config::MySettingsConfig::load(Path::new(&format!("{}/{}", file_systems.config_dir, "settings_data.yaml")));
     let asset_config = game_common::configs::asset_config::MyAssetConfig::new(format!("{}",file_systems.assets_dir));
     let input_dispatch_config = game_ui::configs::input_dispatch_config::MyInputDispatchConfig::new();
     let directional_navigation_config= game_ui::configs::directional_navigation_config::MyDirectionalNavigationConfig::new();
 
     App::new()
-        .add_plugins(
-            game_common::plugins::default_plugin::MyDefaultPlugin::new(my_config.window_config.clone(), asset_config)
-        )
+        .insert_resource(file_systems)
+        .insert_resource(my_config)
+        .insert_resource(settings_config)
+        .insert_resource(asset_config)
+        .insert_resource(ClearColor(Color::BLACK))
+        .add_plugins(game_common::plugins::default_plugin::MyDefaultPlugin)
         .init_state::<game_common::utils::enums::GameState>()
         .init_state::<game_common::utils::enums::MenuState>()
-        .insert_resource(file_systems)
-        .insert_resource(my_config) 
-        .insert_resource(ClearColor(Color::BLACK))
-        //.insert_resource(renet_client_transport())
         .add_plugins(game_common::plugins::character_plugin::CharacterPlugin)
         .add_plugins(game_ui::plugins::ui_plugin::MyUIPlugin::new(input_dispatch_config, directional_navigation_config))
         .add_systems(Startup, (

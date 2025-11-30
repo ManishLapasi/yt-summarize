@@ -1,7 +1,7 @@
 use std::{fs::File, io::BufReader};
 use std::io::Error as IOError;
-use std::{fs, process};
-use serde_yaml::{Value, Error as YamlError};
+use std::process;
+use serde_yaml::Error as YamlError;
 use thiserror::Error;
 use bevy::prelude::*;
 use crate::utils::enums::GameState;
@@ -22,7 +22,7 @@ pub fn load_from_file(filepath: &String) -> serde_yaml::Value {
                     return _yaml_reader;
                 }
                 Err(e) => {
-                    println!("File exists but corrupted!");
+                    println!("File exists but possibly corrupted! Error - {}", e);
                     process::exit(1);
                 }
             } 

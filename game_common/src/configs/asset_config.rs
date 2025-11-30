@@ -1,3 +1,6 @@
+use bevy::prelude::Resource;
+
+#[derive(Resource)]
 pub struct MyAssetConfig {
     pub file_path: String
 }

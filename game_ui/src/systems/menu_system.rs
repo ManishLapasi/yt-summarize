@@ -1,9 +1,9 @@
 use std::path::Path;
 
 use bevy::{
-    app::AppExit, color::palettes::css::{CRIMSON, GREEN, WHITE, BLUE}, ecs::spawn::SpawnIter, input_focus::{ directional_navigation::{DirectionalNavigation, DirectionalNavigationMap}, InputFocus, InputFocusVisible }, math::CompassOctant, prelude::*
+    app::AppExit, color::palettes::css::{CRIMSON, GREEN, WHITE, BLUE}, input_focus::{ directional_navigation::{DirectionalNavigation, DirectionalNavigationMap}, InputFocus, InputFocusVisible }, math::CompassOctant, prelude::*
 };
-use game_common::{configs::config::MyConfig, utils::enums::{GameState, MenuState, Persistable}};
+use game_common::{configs::config::{MyConfig, MySettingsConfig}, utils::enums::{GameState, MenuState, Persistable}};
 use crate::utils::enums::{MenuButtonAction, Menu};
 
 pub fn menu_system(
@@ -73,6 +73,7 @@ pub fn menu_navigation_action (
     input_focus_visible: Res<InputFocusVisible>,
     keyboard_input: Res<ButtonInput<KeyCode>>,
     my_config: Res<MyConfig>,
+    settings_config: Res<MySettingsConfig>,
     mut directional_navigation: DirectionalNavigation,
     mut menu_state: ResMut<NextState<MenuState>>,
     mut game_state: ResMut<NextState<GameState>>,
@@ -85,7 +86,7 @@ pub fn menu_navigation_action (
                 println!("Navigated to {entity}")
             }
             Err(e) => {
-                println!("Error navigating")
+                println!("Error navigating - {}", e)
             }
         }
     } else if keyboard_input.just_pressed(KeyCode::ArrowUp)  {
@@ -94,7 +95,7 @@ pub fn menu_navigation_action (
                 println!("Navigated to {entity}")
             }
             Err(e) => {
-                println!("Error navigating")
+                println!("Error navigating - {}", e)
             }
         }
     } else if keyboard_input.just_pressed(KeyCode::Enter) {
@@ -102,7 +103,7 @@ pub fn menu_navigation_action (
         for (entity, menu_button_action) in query.iter() {
             if input_focus.0 == Some(entity) && input_focus_visible.0 {
                 println!("Executing {:#?}", menu_button_action);
-                execute_menu_action(&menu_button_action, &my_config, &mut menu_state, &mut game_state, &mut app_exit_events);
+                execute_menu_action(&menu_button_action, &my_config, &settings_config, &mut menu_state, &mut game_state, &mut app_exit_events);
             }
         }
     }
@@ -111,6 +112,7 @@ pub fn menu_navigation_action (
 fn execute_menu_action (
     menu_button_action: &MenuButtonAction,
     my_config: &Res<MyConfig>,
+    settings_config: &Res<MySettingsConfig>,
     menu_state: &mut ResMut<NextState<MenuState>>,
     game_state: &mut ResMut<NextState<GameState>>,
     app_exit_events: &mut EventWriter<AppExit>
@@ -121,13 +123,16 @@ fn execute_menu_action (
             menu_state.set(MenuState::Disabled);
         }
         MenuButtonAction::Save => {
-            println!("Saving...");
+            println!("Saving game data...");
             my_config.save(&Path::new("../config/save_data.yaml"));
         }
         MenuButtonAction::Quit => {
             app_exit_events.write(AppExit::Success);
         }
-        MenuButtonAction::Settings => {}
+        MenuButtonAction::Settings => {
+            println!("Saving current settings...");
+            settings_config.save(&Path::new("../config/settings_data.yaml"));
+        }
     }
 }
 
