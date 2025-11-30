@@ -3,7 +3,6 @@ use bevy::{prelude::* ,app::Plugin, DefaultPlugins};
 use crate::configs::config::MySettingsConfig;
 use crate::configs::asset_config::MyAssetConfig;
 
-
 pub struct MyDefaultPlugin; 
 
 impl Plugin for MyDefaultPlugin {

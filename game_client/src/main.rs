@@ -24,11 +24,13 @@ fn main() -> AnyhowResult<(), AnyhowError> {
         .add_plugins(game_common::plugins::default_plugin::MyDefaultPlugin)
         .init_state::<game_common::utils::enums::GameState>()
         .init_state::<game_common::utils::enums::MenuState>()
+        .add_plugins(game_common::plugins::map_plugin::MapPlugin)
         .add_plugins(game_common::plugins::character_plugin::CharacterPlugin)
         .add_plugins(game_ui::plugins::ui_plugin::MyUIPlugin::new(input_dispatch_config, directional_navigation_config))
         .add_systems(Startup, (
             game_common::systems::camera_systems::setup_camera,
             game_common::systems::player_systems::spawn_player,
+            game_common::systems::map_systems::spawn_map,
         ))
         .add_systems(Update, (
             game_common::systems::player_systems::player_input_system.run_if(in_state(GameState::Normal)),

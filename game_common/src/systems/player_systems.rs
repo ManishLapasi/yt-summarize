@@ -32,7 +32,7 @@ pub fn spawn_player(
     );
     let texture_atlas_layout_handle = texture_atlases_layouts.add(texture_atlas_layout);
 
-    let initial_pos = Vec3::new(my_config.player_config.pos.0, my_config.player_config.pos.1, 0.0);
+    let initial_pos = Vec3::new(my_config.player_config.pos.0, my_config.player_config.pos.1, 10.0);
 
     commands.spawn( PlayerBundle {
         player: Player,
