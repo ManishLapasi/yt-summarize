@@ -20,7 +20,6 @@ fn main() -> AnyhowResult<(), AnyhowError> {
         .insert_resource(my_config)
         .insert_resource(settings_config)
         .insert_resource(asset_config)
-        .insert_resource(ClearColor(Color::BLACK))
         .add_plugins(game_common::plugins::default_plugin::MyDefaultPlugin)
         .init_state::<game_common::utils::enums::GameState>()
         .init_state::<game_common::utils::enums::MenuState>()
@@ -36,6 +35,8 @@ fn main() -> AnyhowResult<(), AnyhowError> {
             game_common::systems::player_systems::player_input_system.run_if(in_state(GameState::Normal)),
             game_common::systems::state_system::state_system,
             game_common::utils::helpers::log_state_change.run_if(state_changed::<GameState>),
+            //game_common::systems::map_systems::print_tile_positions_system,
+            //game_common::systems::camera_systems::camera_follow_player,
         ))
         .run();
     
