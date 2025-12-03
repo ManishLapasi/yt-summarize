@@ -2,11 +2,25 @@ use bevy::{asset::AssetServer, ecs::system::Commands};
 use bevy_ecs_tiled::prelude::*;
 use bevy::prelude::*;
 
+use crate::configs::{config::MyConfig, player_config::MyPlayerConfig};
+use crate::utils::enums::GameState;
+
+pub fn get_current_map(current_map: u32) -> String {
+    match current_map {
+        0 => String::from("map6.tmx"),
+        _ => String::from("map1.tmx")
+    }
+}
+
 pub fn spawn_map(
     mut commands: Commands,
-    asset_server: Res<AssetServer>
+    asset_server: Res<AssetServer>,
+    my_config: Res<MyConfig>,
+    current_game_state: ResMut<State<GameState>>,
+    mut next_game_state: ResMut<NextState<GameState>>,
 ) {
-    let map_handle: Handle<TiledMapAsset> = asset_server.load("map2.tmx");
+    let map_file = get_current_map(my_config.player_config.current_map);
+    let map_handle: Handle<TiledMapAsset> = asset_server.load(map_file);
     commands.spawn((
         TiledMap(map_handle),
         TilemapRenderSettings {
@@ -16,6 +30,10 @@ pub fn spawn_map(
         }
     ));
     info!("Map spawned at 0,0,0!");
+    match current_game_state.get() {
+        GameState::Teleporting => next_game_state.set(GameState::Normal),
+        _ => {}
+    }
 }
 
 pub fn print_tile_positions_system(

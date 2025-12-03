@@ -7,7 +7,7 @@ pub fn setup_camera(mut commands: Commands) {
         Camera2d::default(),
         Transform::from_scale(Vec3::splat(1.0)),
     ));
-    println!("Spawned 2D cam!");
+    info!("Spawned 2D cam!");
 }
 
 fn camera_follow_player(

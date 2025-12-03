@@ -3,14 +3,34 @@ use std::path::Path;
 use bevy::{
     app::AppExit, color::palettes::css::{CRIMSON, GREEN, WHITE, BLUE}, input_focus::{ directional_navigation::{DirectionalNavigation, DirectionalNavigationMap}, InputFocus, InputFocusVisible }, math::CompassOctant, prelude::*
 };
-use game_common::{configs::config::{MyConfig, MySettingsConfig}, utils::enums::{GameState, MenuState, Persistable}};
-use crate::utils::enums::{MenuButtonAction, Menu};
+use game_common::{configs::config::{MyConfig, MySettingsConfig}, utils::enums::{GameState, Persistable}};
+use crate::{systems::menu_system, utils::enums::{ExecuteMenuActionEvent, Menu, MenuButtonAction}};
 
 pub fn menu_system(
+    game_state: Res<State<GameState>>,
     mut commands: Commands,
     mut directional_nav_map: ResMut<DirectionalNavigationMap>,
     mut input_focus: ResMut<InputFocus>
 ) {
+    let buttons: Vec<(MenuButtonAction, &'static str)> = match game_state.get() {
+        GameState::StartupMenu => {
+            vec![
+                (MenuButtonAction::New, "New"),
+                (MenuButtonAction::Load, "Load"),
+                (MenuButtonAction::Settings, "Settings"),
+                (MenuButtonAction::Quit, "Quit"),
+            ]
+        },
+        GameState::MainMenu => {
+            vec![
+                (MenuButtonAction::Play, "Play"),
+                (MenuButtonAction::Save, "Save"),
+                (MenuButtonAction::Settings, "Settings"),
+                (MenuButtonAction::Quit, "Quit"),
+            ]
+        },
+        _ => {return;}
+    };
     let menu_window = commands.spawn((
         Menu,
         Node {
@@ -45,12 +65,6 @@ pub fn menu_system(
         },
         TextColor(GREEN.into()),
     );
-    let buttons: Vec<(MenuButtonAction, &'static str)> = vec![
-        (MenuButtonAction::Play, "Play"),
-        (MenuButtonAction::Save, "Save"),
-        (MenuButtonAction::Settings, "Settings"),
-        (MenuButtonAction::Quit, "Quit"),
-    ];
     let button_entities: Vec<Entity> = buttons.into_iter().map(|button| {
         let _button_id = commands.spawn((
             Button,
@@ -65,73 +79,76 @@ pub fn menu_system(
         })
     .collect();
     directional_nav_map.add_looping_edges(&button_entities, CompassOctant::South);
-    println!("Menu window: {:#?}, Buttons: {:#?}", menu_window, button_entities);
+    info!("Menu window: {:#?}, Buttons: {:#?}", menu_window, button_entities);
     input_focus.set(button_entities[0]);
 }
 
 pub fn menu_navigation_action (
     input_focus_visible: Res<InputFocusVisible>,
     keyboard_input: Res<ButtonInput<KeyCode>>,
-    my_config: Res<MyConfig>,
-    settings_config: Res<MySettingsConfig>,
+    mut menu_action_writer: EventWriter<ExecuteMenuActionEvent>,
     mut directional_navigation: DirectionalNavigation,
-    mut menu_state: ResMut<NextState<MenuState>>,
-    mut game_state: ResMut<NextState<GameState>>,
-    mut app_exit_events: EventWriter<AppExit>,
     query: Query<(Entity, &MenuButtonAction), With <Button>>
 ) {
     if keyboard_input.just_pressed(KeyCode::ArrowDown) {
         match directional_navigation.navigate(CompassOctant::South) {
             Ok(entity) => {
-                println!("Navigated to {entity}")
+                info!("Navigated to {entity}")
             }
             Err(e) => {
-                println!("Error navigating - {}", e)
+                info!("Error navigating - {}", e)
             }
         }
     } else if keyboard_input.just_pressed(KeyCode::ArrowUp)  {
         match directional_navigation.navigate(CompassOctant::North) {
             Ok(entity) => {
-                println!("Navigated to {entity}")
+                info!("Navigated to {entity}")
             }
             Err(e) => {
-                println!("Error navigating - {}", e)
+                info!("Error navigating - {}", e)
             }
         }
     } else if keyboard_input.just_pressed(KeyCode::Enter) {
         let input_focus = directional_navigation.focus;
         for (entity, menu_button_action) in query.iter() {
             if input_focus.0 == Some(entity) && input_focus_visible.0 {
-                println!("Executing {:#?}", menu_button_action);
-                execute_menu_action(&menu_button_action, &my_config, &settings_config, &mut menu_state, &mut game_state, &mut app_exit_events);
+                info!("Executing {:#?}", menu_button_action);
+                menu_action_writer.write(ExecuteMenuActionEvent(*menu_button_action));
             }
         }
     }
 }
 
-fn execute_menu_action (
-    menu_button_action: &MenuButtonAction,
-    my_config: &Res<MyConfig>,
-    settings_config: &Res<MySettingsConfig>,
-    menu_state: &mut ResMut<NextState<MenuState>>,
-    game_state: &mut ResMut<NextState<GameState>>,
-    app_exit_events: &mut EventWriter<AppExit>
+pub fn execute_menu_action (
+    mut menu_action_events: EventReader<ExecuteMenuActionEvent>,
+    mut my_config: ResMut<MyConfig>,
+    settings_config: Res<MySettingsConfig>,
+    mut game_state: ResMut<NextState<GameState>>,
+    mut app_exit_events: EventWriter<AppExit>
 ) {
-    match menu_button_action {
-        MenuButtonAction::Play => {
-            game_state.set(GameState::Normal);
-            menu_state.set(MenuState::Disabled);
-        }
-        MenuButtonAction::Save => {
-            println!("Saving game data...");
-            my_config.save(&Path::new("../config/save_data.yaml"));
-        }
-        MenuButtonAction::Quit => {
-            app_exit_events.write(AppExit::Success);
-        }
-        MenuButtonAction::Settings => {
-            println!("Saving current settings...");
-            settings_config.save(&Path::new("../config/settings_data.yaml"));
+    for event in menu_action_events.read() {
+        match event.0 {
+            MenuButtonAction::Play => {
+                game_state.set(GameState::Normal);
+            }
+            MenuButtonAction::Save => {
+                info!("Saving game data...");
+                my_config.save(&Path::new("../config/save_data.yaml"));
+            }
+            MenuButtonAction::Quit => {
+                info!("Quitting game");
+                app_exit_events.write(AppExit::Success);
+            }
+            MenuButtonAction::Settings => {
+                info!("Saving current settings...");
+                settings_config.save(&Path::new("../config/settings_data.yaml"));
+            }
+            MenuButtonAction::Load => {
+                info!("Loading from file");
+                *my_config = MyConfig::load(&Path::new("../config/save_data.yaml"));
+                game_state.set(GameState::Teleporting);
+            },
+            MenuButtonAction::New => {}
         }
     }
 }
@@ -143,7 +160,6 @@ pub fn highlight_focused_element(
 ) {
     for (entity, mut background_color) in query.iter_mut() {
         if input_focus.0 == Some(entity) && input_focus_visible.0 {
-            //println!("Focused {:#?}!", entity);
             *background_color= BLUE.into();
         } else {
             *background_color= WHITE.into();
@@ -155,9 +171,9 @@ pub fn despawn_menu_button(
     mut commands: Commands,
     query: Query<Entity, With<Menu>>,
 ) {
-    println!("Despawning Menu...");
+    info!("Despawning Menu...");
     for entity in query.iter() {
-        println!("Despawning {:#?}", entity);
+        info!("Despawning {:#?}", entity);
         commands.entity(entity).despawn();
     }
 }

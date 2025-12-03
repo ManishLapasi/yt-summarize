@@ -63,13 +63,13 @@ pub fn player_input_system(
     mut query: Query<(&mut Character,&mut CharacterTimer, &mut AnimationState), With<Player>>,
 ) {
     if query.is_empty() {
-        println!("No player found");
+        info!("No player found");
         return;
     }
     let (mut player, mut character_timer, mut animation_state) = match query.single_mut() {
         Ok(x) => x,
         Err(e) => {
-            println!("Error with query - {}", e);
+            info!("Error with query - {}", e);
             return;
         }
     };
@@ -112,13 +112,13 @@ pub fn player_movement_system(
     time: Res<Time>
 ) {
     if query.is_empty() {
-        println!("No player found");
+        info!("No player found");
         return;
     }
     let (player, mut animation_state, mut transform) = match query.single_mut() {
         Ok(x) => x,
         Err(e) => {
-            println!("Error with query - {}", e);
+            info!("Error with query - {}", e);
             return;
         }
     };
