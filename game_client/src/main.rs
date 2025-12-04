@@ -20,20 +20,26 @@ fn main() -> AnyhowResult<(), AnyhowError> {
         .insert_resource(my_config)
         .insert_resource(settings_config)
         .insert_resource(asset_config)
-        .insert_resource(ClearColor(Color::BLACK))
         .add_plugins(game_common::plugins::default_plugin::MyDefaultPlugin)
-        .init_state::<game_common::utils::enums::GameState>()
-        .init_state::<game_common::utils::enums::MenuState>()
+        .insert_state(GameState::Loading)
+        .add_plugins(game_common::plugins::map_plugin::MapPlugin)
         .add_plugins(game_common::plugins::character_plugin::CharacterPlugin)
         .add_plugins(game_ui::plugins::ui_plugin::MyUIPlugin::new(input_dispatch_config, directional_navigation_config))
+        .add_event::<game_ui::utils::enums::ExecuteMenuActionEvent>()
         .add_systems(Startup, (
             game_common::systems::camera_systems::setup_camera,
-            game_common::systems::player_systems::spawn_player,
         ))
         .add_systems(Update, (
             game_common::systems::player_systems::player_input_system.run_if(in_state(GameState::Normal)),
+            game_common::systems::player_systems::player_movement_system.run_if(in_state(GameState::Normal)),
             game_common::systems::state_system::state_system,
             game_common::utils::helpers::log_state_change.run_if(state_changed::<GameState>),
+            //game_common::systems::map_systems::print_tile_positions_system,
+            //game_common::systems::camera_systems::camera_follow_player,
+        ))
+        .add_systems(OnEnter(GameState::Teleporting), (
+            game_common::systems::player_systems::spawn_player,
+            game_common::systems::map_systems::spawn_map,
         ))
         .run();
     

@@ -24,9 +24,12 @@ impl FileSystems {
 #[derive(States, Hash, Eq, PartialEq, Clone, Debug, Default)]
 pub enum GameState {
     #[default]
-    Normal,
+    Normal, 
+    StartupMenu,
+    Loading,
     Paused,
-    Menu
+    MainMenu,
+    Teleporting
 }
 #[derive(Debug)]
 pub enum CharacterDirection {
@@ -36,26 +39,18 @@ pub enum CharacterDirection {
     Right
 }
 
-#[derive(States, Hash, Eq, PartialEq, Clone, Debug, Default)]
-#[derive(Component)]
-pub enum MenuState{
-    #[default]
-    Disabled,
-    MainMenu,
-}
-
 pub trait Persistable: Serialize + DeserializeOwned {
     fn save(&self, file_path: &Path) {
         match serde_yaml::to_string(&self) {
             Ok(yaml_string) => {
-                println!("Serialized to yaml string, saving...");
+                info!("Serialized to yaml string, saving...");
                 match std::fs::write(file_path, yaml_string) {
-                    Ok(_) => {println!("Saved successfully!")},
-                    Err(e) => {println!("Error while saving to {} {}", file_path.display(), e)}
+                    Ok(_) => {info!("Saved successfully!")},
+                    Err(e) => {info!("Error while saving to {} {}", file_path.display(), e)}
                 }
             }
             Err(e) => {
-                println!("Error while serializing to yaml string - {e}");
+                info!("Error while serializing to yaml string - {e}");
             }
         }
     }
@@ -63,17 +58,17 @@ pub trait Persistable: Serialize + DeserializeOwned {
     fn load(file_path: &Path) -> Self {
         match std::fs::read_to_string(file_path) {
             Ok(yaml_string) => {
-                println!("Deserialized from yaml file, loading...");
+                info!("Deserialized from yaml file, loading...");
                 match serde_yaml::from_str(&yaml_string) {
                     Ok(persistable_object) => persistable_object,
                     Err(e) => {
-                        println!("Error while loading resource {}", e);
+                        info!("Error while loading resource {}", e);
                         process::exit(1);
                     }
                 }
             }
             Err(e) => {
-                println!("Error while deserializing - {}", e);
+                info!("Error while deserializing - {}", e);
                 process::exit(1);
             }
         }

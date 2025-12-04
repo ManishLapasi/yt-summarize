@@ -4,7 +4,7 @@ use bevy::input_focus::
     InputDispatchPlugin, InputFocusVisible,
 };
 use bevy::{prelude::* ,app::Plugin};
-use game_common::utils::enums::MenuState;
+use game_common::utils::enums::GameState;
 
 pub struct MyUIPlugin {
     _input_dispatch_config: crate::configs::input_dispatch_config::MyInputDispatchConfig,
@@ -29,14 +29,22 @@ impl Plugin for MyUIPlugin {
             ))
             .add_systems(
                 Update, (
-                    crate::systems::menu_system::highlight_focused_element.run_if(not(in_state(MenuState::Disabled))),
-                    crate::systems::menu_system::menu_navigation_action.run_if(not(in_state(MenuState::Disabled))),
+                    crate::systems::menu_system::highlight_focused_element.run_if(in_state(GameState::MainMenu).or(in_state(GameState::StartupMenu))),
+                    crate::systems::menu_system::menu_navigation_action.run_if(in_state(GameState::MainMenu).or(in_state(GameState::StartupMenu))),
+                    crate::systems::menu_system::execute_menu_action
             ))
             .add_systems(
-                OnEnter(MenuState::MainMenu), (
-                    crate::systems::menu_system::menu_system,
-            ))
+                OnEnter(GameState::MainMenu), crate::systems::menu_system::menu_system
+            )
             .add_systems(
-                OnExit(MenuState::MainMenu), crate::systems::menu_system::despawn_menu_button);
+                OnEnter(GameState::StartupMenu), crate::systems::menu_system::menu_system
+            )
+            .add_systems(
+                OnExit(GameState::MainMenu), crate::systems::menu_system::despawn_menu_button
+            )
+            .add_systems(
+                OnExit(GameState::StartupMenu), crate::systems::menu_system::despawn_menu_button
+            );
+
     }
 }

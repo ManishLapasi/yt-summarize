@@ -1,8 +1,8 @@
+use bevy::diagnostic::{DiagnosticsPlugin, FrameTimeDiagnosticsPlugin, LogDiagnosticsPlugin};
 use bevy::state::app::StatesPlugin;
 use bevy::{prelude::* ,app::Plugin, DefaultPlugins};
 use crate::configs::config::MySettingsConfig;
 use crate::configs::asset_config::MyAssetConfig;
-
 
 pub struct MyDefaultPlugin; 
 
@@ -30,6 +30,13 @@ impl Plugin for MyDefaultPlugin {
                 .set(
                     StatesPlugin::default()
                 )
+                .set(
+                    DiagnosticsPlugin::default(),
+                )
         );
+        //.add_plugins((
+        //    FrameTimeDiagnosticsPlugin::default(), 
+        //    LogDiagnosticsPlugin::default()
+        //));
     }
 }

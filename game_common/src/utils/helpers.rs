@@ -22,13 +22,13 @@ pub fn load_from_file(filepath: &String) -> serde_yaml::Value {
                     return _yaml_reader;
                 }
                 Err(e) => {
-                    println!("File exists but possibly corrupted! Error - {}", e);
+                    info!("File exists but possibly corrupted! Error - {}", e);
                     process::exit(1);
                 }
             } 
         }
         Err(e) => {
-            println!("Error while opening file {filepath} - {e}");
+            info!("Error while opening file {filepath} - {e}");
             process::exit(1);
         }
     };
@@ -37,5 +37,5 @@ pub fn load_from_file(filepath: &String) -> serde_yaml::Value {
 pub fn log_state_change(
     current_game_state: Res<State<GameState>>
 ) {
-    println!("Game State changed to {:?}", current_game_state.get());
+    info!("Game State changed to {:?}", current_game_state.get());
 }

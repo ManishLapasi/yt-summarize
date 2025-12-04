@@ -1,11 +1,13 @@
 use bevy::prelude::Resource;
 use serde::{Deserialize, Serialize};
 
-use crate::utils::enums::Persistable;
+use crate::{configs::map_config::MyMapConfig, utils::enums::Persistable};
 
 #[derive(Resource, Serialize, Deserialize)]
 pub struct MyPlayerConfig {
-    pub pos: (f32, f32)
+    pub pos: (f32, f32),
+    pub maps: Vec<MyMapConfig>,
+    pub current_map: u32,
 }
 
 impl Persistable for MyPlayerConfig {}

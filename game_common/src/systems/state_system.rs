@@ -1,24 +1,28 @@
 use bevy::prelude::*;
 
-use crate::utils::enums::{GameState, MenuState};
+use crate::utils::enums::{GameState};
 
 pub fn state_system(
     keyboard_input: Res<ButtonInput<KeyCode>>,
     current_game_state: ResMut<State<GameState>>,
     mut next_game_state: ResMut<NextState<GameState>>,
-    mut next_menu_state: ResMut<NextState<MenuState>>,
 ) {
     if keyboard_input.just_pressed(KeyCode::Escape) {
         match current_game_state.get() {
+            GameState::StartupMenu => {},
             GameState::Normal => {
-                next_game_state.set(GameState::Menu);
-                next_menu_state.set(MenuState::MainMenu);
+                next_game_state.set(GameState::MainMenu);
             },
-            GameState::Menu => {
+            GameState::MainMenu => {
                 next_game_state.set(GameState::Normal);
-                next_menu_state.set(MenuState::Disabled);
             }
             GameState::Paused => next_game_state.set(GameState::Normal),
+            _ => {}
         }
-    }  
+    } else if keyboard_input.just_pressed(KeyCode::Enter) {
+        match current_game_state.get() {
+            GameState::Loading => next_game_state.set(GameState::StartupMenu),
+            _ => {}
+        }
+    }
 }

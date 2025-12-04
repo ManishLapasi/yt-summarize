@@ -8,7 +8,6 @@ impl Plugin for CharacterPlugin {
         app.add_systems(Update, (
             character_movement_system,
             character_animation_system,
-            player_movement_system
         ));
     }
 }
