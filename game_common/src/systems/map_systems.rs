@@ -2,13 +2,16 @@ use bevy::{asset::AssetServer, ecs::system::Commands};
 use bevy_ecs_tiled::prelude::*;
 use bevy::prelude::*;
 
+use crate::configs::map_config::IDX_TO_MAPS;
 use crate::configs::{config::MyConfig, player_config::MyPlayerConfig};
 use crate::utils::enums::GameState;
 
-pub fn get_current_map(current_map: u32) -> String {
-    match current_map {
-        0 => String::from("map6.tmx"),
-        _ => String::from("map1.tmx")
+pub fn get_current_map(current_map: usize) -> String {
+    match IDX_TO_MAPS.get(current_map) {
+        Some(mapname) => (*mapname).to_string(),
+        None => {
+            panic!("Cannot load the map, out of bounds");
+        }
     }
 }
 
