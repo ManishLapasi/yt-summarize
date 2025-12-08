@@ -4,7 +4,7 @@ use std::process;
 use serde_yaml::Error as YamlError;
 use thiserror::Error;
 use bevy::prelude::*;
-use crate::utils::enums::GameState;
+use crate::utils::enums::{GameState, MenuState};
 
 #[derive(Error, Debug)]
 pub enum ConfigError {
@@ -35,7 +35,9 @@ pub fn load_from_file(filepath: &String) -> serde_yaml::Value {
 }
 
 pub fn log_state_change(
-    current_game_state: Res<State<GameState>>
+    current_game_state: Res<State<GameState>>,
+    current_menu_state: Res<State<MenuState>>
 ) {
     info!("Game State changed to {:?}", current_game_state.get());
+    info!("Menu State changed to {:?}", current_menu_state.get());
 }

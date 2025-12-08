@@ -1,4 +1,4 @@
-use std::{path::Path, process};
+use std::{default, path::Path, process};
 
 use bevy::prelude::*;
 use serde::{de::DeserializeOwned, Serialize};
@@ -6,18 +6,20 @@ use serde::{de::DeserializeOwned, Serialize};
 #[derive(Resource)]
 pub struct FileSystems {
     pub config_dir: String,
-    pub assets_dir: String
+    pub assets_dir: String,
+    pub base_save: String,
+    pub base_settings: String
 }
 
 impl Default for FileSystems {
     fn default() -> Self {
-        FileSystems { config_dir: String::from("../configs"), assets_dir: String::from("../assets") }
+        FileSystems { config_dir: String::from("../configs"), assets_dir: String::from("../assets"), base_save: String::from("new_save.yaml"), base_settings: String::from("settings_data.yaml") }
     }
 }
 
 impl FileSystems {
-    pub fn new(config_dir: String, assets_dir: String) -> Self {
-        FileSystems { config_dir: config_dir, assets_dir: assets_dir }
+    pub fn new(config_dir: String, assets_dir: String, base_save: String, base_settings: String) -> Self {
+        FileSystems { config_dir: config_dir, assets_dir: assets_dir, base_save: base_save, base_settings: base_settings }
     }
 }
 
@@ -25,12 +27,21 @@ impl FileSystems {
 pub enum GameState {
     #[default]
     Normal, 
-    StartupMenu,
     Loading,
+    Menu,
     Paused,
-    MainMenu,
     Teleporting
 }
+
+#[derive(States, Hash, Eq, PartialEq, Clone, Debug, Default)]
+pub enum MenuState {
+    #[default]
+    Normal,
+    Loading,
+    MainMenu,
+    StartupMenu,
+}
+
 #[derive(Debug)]
 pub enum CharacterDirection {
     Up,

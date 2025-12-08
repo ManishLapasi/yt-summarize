@@ -4,7 +4,7 @@ use bevy::input_focus::
     InputDispatchPlugin, InputFocusVisible,
 };
 use bevy::{prelude::* ,app::Plugin};
-use game_common::utils::enums::GameState;
+use game_common::utils::enums::{GameState, MenuState};
 
 pub struct MyUIPlugin {
     _input_dispatch_config: crate::configs::input_dispatch_config::MyInputDispatchConfig,
@@ -22,28 +22,23 @@ impl Plugin for MyUIPlugin {
         app
             .insert_resource(InputFocusVisible(true))
             .add_plugins((
-                InputDispatchPlugin {
-                },
-                DirectionalNavigationPlugin {
-                }
+                InputDispatchPlugin,
+                DirectionalNavigationPlugin,
             ))
             .add_systems(
                 Update, (
-                    crate::systems::menu_system::highlight_focused_element.run_if(in_state(GameState::MainMenu).or(in_state(GameState::StartupMenu))),
-                    crate::systems::menu_system::menu_navigation_action.run_if(in_state(GameState::MainMenu).or(in_state(GameState::StartupMenu))),
+                    crate::systems::menu_system::highlight_focused_element.run_if(in_state(GameState::Menu)),
+                    crate::systems::menu_system::menu_navigation_action.run_if(in_state(GameState::Menu)),
                     crate::systems::menu_system::execute_menu_action
             ))
             .add_systems(
-                OnEnter(GameState::MainMenu), crate::systems::menu_system::menu_system
+                OnEnter(GameState::Menu), crate::systems::menu_system::menu_system,
             )
             .add_systems(
-                OnEnter(GameState::StartupMenu), crate::systems::menu_system::menu_system
+                OnEnter(MenuState::Loading), crate::systems::menu_system::menu_system,
             )
             .add_systems(
-                OnExit(GameState::MainMenu), crate::systems::menu_system::despawn_menu_button
-            )
-            .add_systems(
-                OnExit(GameState::StartupMenu), crate::systems::menu_system::despawn_menu_button
+                OnExit(GameState::Menu), crate::systems::menu_system::despawn_menu_button
             );
 
     }

@@ -3,7 +3,7 @@ use bevy_ecs_tiled::prelude::*;
 use bevy::prelude::*;
 
 use crate::configs::map_config::IDX_TO_MAPS;
-use crate::configs::{config::MyConfig, player_config::MyPlayerConfig};
+use crate::configs::config::MyConfig;
 use crate::utils::enums::GameState;
 
 pub fn get_current_map(current_map: usize) -> String {

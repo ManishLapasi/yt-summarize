@@ -1,5 +1,5 @@
 use bevy::prelude::*;
-use crate::systems::{character_systems::{character_animation_system, character_movement_system}, player_systems::player_movement_system};
+use crate::systems::character_systems::{character_animation_system, character_movement_system};
 
 pub struct CharacterPlugin;
 
