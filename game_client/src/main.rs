@@ -1,5 +1,5 @@
-use bevy::prelude::*;
-use game_common::{self, utils::enums::{GameState, Persistable}};
+use bevy::{asset::io::file, prelude::*};
+use game_common::{self, utils::enums::{GameState, MenuState, Persistable}};
 use game_ui;
 use anyhow::{Result as AnyhowResult, Error as AnyhowError};
 use std::path::Path;
@@ -8,9 +8,11 @@ fn main() -> AnyhowResult<(), AnyhowError> {
  
     let config_dir = "../config/";
     let assets_dir = "../assets/";
-    let file_systems = game_common::utils::enums::FileSystems::new(String::from(config_dir), String::from(assets_dir));
-    let my_config = game_common::configs::config::MyConfig::load(Path::new(&format!("{}/{}", file_systems.config_dir, "save_data.yaml")));
-    let settings_config = game_common::configs::config::MySettingsConfig::load(Path::new(&format!("{}/{}", file_systems.config_dir, "settings_data.yaml")));
+    let base_save = "new_save.yaml";
+    let base_settings = "settings_data.yaml";
+    let file_systems = game_common::utils::enums::FileSystems::new(String::from(config_dir), String::from(assets_dir), String::from(base_save), String::from(base_settings));
+    let my_config = game_common::configs::config::MyConfig::load(Path::new(&format!("{}/{}", file_systems.config_dir, file_systems.base_save)));
+    let settings_config = game_common::configs::config::MySettingsConfig::load(Path::new(&format!("{}/{}", file_systems.config_dir, file_systems.base_settings)));
     let asset_config = game_common::configs::asset_config::MyAssetConfig::new(format!("{}",file_systems.assets_dir));
     let input_dispatch_config = game_ui::configs::input_dispatch_config::MyInputDispatchConfig::new();
     let directional_navigation_config= game_ui::configs::directional_navigation_config::MyDirectionalNavigationConfig::new();
@@ -21,13 +23,15 @@ fn main() -> AnyhowResult<(), AnyhowError> {
         .insert_resource(settings_config)
         .insert_resource(asset_config)
         .add_plugins(game_common::plugins::default_plugin::MyDefaultPlugin)
-        .insert_state(GameState::Loading)
+        .insert_state(GameState::Menu)
+        .insert_state(MenuState::StartupMenu)
         .add_plugins(game_common::plugins::map_plugin::MapPlugin)
         .add_plugins(game_common::plugins::character_plugin::CharacterPlugin)
         .add_plugins(game_ui::plugins::ui_plugin::MyUIPlugin::new(input_dispatch_config, directional_navigation_config))
         .add_event::<game_ui::utils::enums::ExecuteMenuActionEvent>()
         .add_systems(Startup, (
             game_common::systems::camera_systems::setup_camera,
+            game_ui::systems::menu_system::menu_system,
         ))
         .add_systems(Update, (
             game_common::systems::player_systems::player_input_system.run_if(in_state(GameState::Normal)),
