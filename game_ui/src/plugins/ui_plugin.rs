@@ -38,7 +38,10 @@ impl Plugin for MyUIPlugin {
                 OnEnter(MenuState::Loading), crate::systems::menu_system::menu_system,
             )
             .add_systems(
-                OnExit(GameState::Menu), crate::systems::menu_system::despawn_menu_button
+                OnExit(MenuState::Loading), crate::systems::menu_system::pop_from_stack,
+            )
+            .add_systems(
+                OnExit(GameState::Menu), crate::systems::menu_system::pop_from_stack,
             );
 
     }

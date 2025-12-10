@@ -3,9 +3,12 @@ use bevy::prelude::*;
 #[derive(Component)]
 pub struct Menu; 
 
+#[derive(Component, Clone)]
+pub struct Active;
+
 #[derive(Resource)]
 pub struct MenuStack {
-    pub menu_stack: Vec<Entity>
+    pub menu_stack: Vec<Vec<Entity>>
 }
 
 impl Default for MenuStack {

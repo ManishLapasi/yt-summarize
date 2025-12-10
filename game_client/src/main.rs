@@ -34,7 +34,9 @@ fn main() -> AnyhowResult<(), AnyhowError> {
         .add_event::<game_ui::utils::enums::ExecuteMenuActionEvent>()
         .add_systems(Startup, (
             game_common::systems::camera_systems::setup_camera,
-            game_ui::systems::menu_system::menu_system,
+        ))
+        .add_systems(PostStartup, (
+            game_ui::systems::menu_system::set_input_focus,
         ))
         .add_systems(Update, (
             game_common::systems::player_systems::player_input_system.run_if(in_state(GameState::Normal)),

@@ -4,7 +4,7 @@ use bevy::{
     app::AppExit, color::palettes::css::{CRIMSON, GREEN, WHITE, BLUE}, input_focus::{ directional_navigation::{DirectionalNavigation, DirectionalNavigationMap}, InputFocus, InputFocusVisible }, math::CompassOctant, prelude::*
 };
 use game_common::{configs::config::{MyConfig, MySettingsConfig}, utils::enums::{FileSystems, GameState, MenuState, Persistable}};
-use crate::utils::enums::{ExecuteMenuActionEvent, Menu, MenuButtonAction, MenuButtonName, MenuStack};
+use crate::utils::enums::{Active, ExecuteMenuActionEvent, Menu, MenuButtonAction, MenuButtonName, MenuStack};
 
 pub fn buttons(menu_state: &MenuState, config_dir: &String) -> Option<Vec<(MenuButtonAction, MenuButtonName)>> {
     match menu_state {
@@ -46,10 +46,10 @@ pub fn buttons(menu_state: &MenuState, config_dir: &String) -> Option<Vec<(MenuB
 pub fn menu_system(
     menu_state : Res<State<MenuState>>,
     file_systems: Res<FileSystems>,
+    directional_nav_map: ResMut<DirectionalNavigationMap>,
+    input_focus: ResMut<InputFocus>,
+    menu_stack: ResMut<MenuStack>,
     mut commands: Commands,
-    mut directional_nav_map: ResMut<DirectionalNavigationMap>,
-    mut input_focus: ResMut<InputFocus>,
-    mut menu_stack: ResMut<MenuStack>
 ) {
     let buttons: Vec<(MenuButtonAction, MenuButtonName)> = match buttons(menu_state.get(), &file_systems.config_dir) {
         Some(_buttons) => _buttons,
@@ -64,7 +64,6 @@ pub fn menu_system(
             align_items: AlignItems::Center,
             ..default()
         },
-        Visibility::Visible
     )).id();
     let menu_layout = commands.spawn((
         Node {
@@ -104,10 +103,93 @@ pub fn menu_system(
         _button_id
         })
     .collect();
+    push_onto_stack(commands, menu_stack, menu_window, &button_entities, input_focus, directional_nav_map);
+}
+
+pub fn set_input_focus(
+    mut commands: Commands,
+    menu_stack: ResMut<MenuStack>,
+    mut input_focus: ResMut<InputFocus>,
+) {
+    if menu_stack.menu_stack.len() == 0 {
+        info!("Empty Menu Stack, can't set a focus");
+        return;
+    }
+    match menu_stack.menu_stack.last() {
+        Some(last_menu) => {
+            if last_menu.iter().len() == 0 { return; }
+            for button_entity in &last_menu[1..] {
+                commands.entity(*button_entity).insert(Active);
+            }
+            commands.entity(last_menu[0]).insert(Visibility::Visible);
+            info!("Setting input focus to {:#?}", last_menu[0]);
+            input_focus.set(last_menu[1]);
+        },
+        None => {
+            info!("Empty Menu Stack, can't set a focus");
+        }
+    }
+}
+
+pub fn push_onto_stack(
+    mut commands: Commands,
+    mut menu_stack: ResMut<MenuStack>,
+    menu_window: Entity,
+    button_entities: &Vec<Entity>,
+    input_focus: ResMut<InputFocus>,
+    mut directional_nav_map: ResMut<DirectionalNavigationMap>,
+) {
     directional_nav_map.add_looping_edges(&button_entities, CompassOctant::South);
     info!("Menu window: {:#?}, Buttons: {:#?}", menu_window, button_entities);
-    menu_stack.menu_stack.push(menu_window);
-    input_focus.set(button_entities[0]);
+    match menu_stack.menu_stack.last() {
+        Some(last_menu) => {
+            if last_menu.iter().len() == 0 { return; }
+            for button_entity in &last_menu[1..] {
+                commands.entity(*button_entity).remove::<Active>();
+            }
+            commands.entity(last_menu[0]).insert(Visibility::Hidden);
+        },
+        None => {
+            info!("Menu empty before push, so no need to remove `Active`");
+        }
+    }
+    menu_stack.menu_stack.push(std::iter::once(menu_window).chain(button_entities.clone().into_iter()).collect());
+    set_input_focus(commands, menu_stack, input_focus);
+}
+
+pub fn pop_from_stack(
+    mut commands: Commands,
+    mut menu_stack: ResMut<MenuStack>,
+    input_focus: ResMut<InputFocus>,
+) {
+    if menu_stack.menu_stack.len() == 0 { 
+        info!("Menu stack empty, no need to pop");
+        return; 
+    }
+    match menu_stack.menu_stack.pop() {
+        Some(last_menu) => {
+            if last_menu.iter().len() == 0 { return; }
+            commands.entity(last_menu[0]).despawn();
+            /* this should not be necessary since it is despawned as part of the menu itself
+            for button_entity in &last_menu[1..] {
+                commands.entity(*button_entity).remove::<Active>();
+            }
+            */
+        },
+        None => {
+            info!("Somehow an empty menu got added to the stack, possible bug");
+            return;
+        }
+    }
+    match menu_stack.menu_stack.last() {
+        Some(last_menu) => {
+            if last_menu.iter().len() == 0 { return; }
+            set_input_focus(commands, menu_stack, input_focus);
+        },
+        None => {
+            info!("Menu empty before push, so no need to remove `Active`");
+        }
+    }   
 }
 
 pub fn menu_navigation_action (
@@ -115,7 +197,7 @@ pub fn menu_navigation_action (
     keyboard_input: Res<ButtonInput<KeyCode>>,
     mut menu_action_writer: EventWriter<ExecuteMenuActionEvent>,
     mut directional_navigation: DirectionalNavigation,
-    query: Query<(Entity, &MenuButtonAction, &MenuButtonName), With <Button>>
+    query: Query<(Entity, &MenuButtonAction, &MenuButtonName), With <Active>>
 ) {
     if keyboard_input.just_pressed(KeyCode::ArrowDown) {
         match directional_navigation.navigate(CompassOctant::South) {
@@ -212,20 +294,5 @@ pub fn highlight_focused_element(
         } else {
             *background_color= WHITE.into();
         }
-    }
-}
-
-pub fn despawn_menu_button(
-    mut commands: Commands,
-    mut menu_stack: ResMut<MenuStack>,
-    query: Query<Entity, With<Menu>>,
-) {
-    match menu_stack.menu_stack.pop() {
-        Some(entity) => info!("Despawning Menu - {:#?}", entity),
-        None => info!("No Menu to despawn!")
-    };
-    for entity in query.iter() {
-        info!("Despawning {:#?}", entity);
-        commands.entity(entity).despawn();
     }
 }
