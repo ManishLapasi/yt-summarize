@@ -8,6 +8,7 @@ pub struct MyPlayerConfig {
     pub pos: (f32, f32),
     pub maps: Vec<MyMapConfig>,
     pub current_map: usize,
+    pub inventory: Vec<(String, usize)>
 }
 
 impl Persistable for MyPlayerConfig {}

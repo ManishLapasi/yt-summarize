@@ -12,7 +12,8 @@ pub struct MyControlsConfig {
     pub modifier: KeyCode,
     pub enter: KeyCode,
     pub esc: KeyCode,
-    pub space: KeyCode
+    pub space: KeyCode,
+    pub inventory: KeyCode
 }
 
 impl Persistable for MyControlsConfig {}

@@ -4,7 +4,7 @@ use bevy::{
     app::AppExit, color::palettes::css::{CRIMSON, GREEN, WHITE, BLUE}, input_focus::{ directional_navigation::{DirectionalNavigation, DirectionalNavigationMap}, InputFocus, InputFocusVisible }, math::CompassOctant, prelude::*
 };
 use game_common::{configs::config::{MyConfig, MySettingsConfig}, utils::enums::{FileSystems, GameState, MenuState, Persistable}};
-use crate::utils::enums::{ExecuteMenuActionEvent, Menu, MenuButtonAction, MenuButtonName};
+use crate::utils::enums::{ExecuteMenuActionEvent, Menu, MenuButtonAction, MenuButtonName, MenuStack};
 
 pub fn buttons(menu_state: &MenuState, config_dir: &String) -> Option<Vec<(MenuButtonAction, MenuButtonName)>> {
     match menu_state {
@@ -48,7 +48,8 @@ pub fn menu_system(
     file_systems: Res<FileSystems>,
     mut commands: Commands,
     mut directional_nav_map: ResMut<DirectionalNavigationMap>,
-    mut input_focus: ResMut<InputFocus>
+    mut input_focus: ResMut<InputFocus>,
+    mut menu_stack: ResMut<MenuStack>
 ) {
     let buttons: Vec<(MenuButtonAction, MenuButtonName)> = match buttons(menu_state.get(), &file_systems.config_dir) {
         Some(_buttons) => _buttons,
@@ -63,6 +64,7 @@ pub fn menu_system(
             align_items: AlignItems::Center,
             ..default()
         },
+        Visibility::Visible
     )).id();
     let menu_layout = commands.spawn((
         Node {
@@ -104,6 +106,7 @@ pub fn menu_system(
     .collect();
     directional_nav_map.add_looping_edges(&button_entities, CompassOctant::South);
     info!("Menu window: {:#?}, Buttons: {:#?}", menu_window, button_entities);
+    menu_stack.menu_stack.push(menu_window);
     input_focus.set(button_entities[0]);
 }
 
@@ -138,10 +141,10 @@ pub fn menu_navigation_action (
             if input_focus.0 == Some(entity) && input_focus_visible.0 {
                 info!("Executing {:#?}", menu_button_action);
                 menu_action_writer.write(ExecuteMenuActionEvent(*menu_button_action, Some(menu_button_name.name.to_string())));
-            } else {
-                info!("No entity found, {:#?}", menu_button_action);
+                return;
             }
         }
+        info!("No entity found!");
     }
 }
 
@@ -214,9 +217,13 @@ pub fn highlight_focused_element(
 
 pub fn despawn_menu_button(
     mut commands: Commands,
+    mut menu_stack: ResMut<MenuStack>,
     query: Query<Entity, With<Menu>>,
 ) {
-    info!("Despawning Menu...");
+    match menu_stack.menu_stack.pop() {
+        Some(entity) => info!("Despawning Menu - {:#?}", entity),
+        None => info!("No Menu to despawn!")
+    };
     for entity in query.iter() {
         info!("Despawning {:#?}", entity);
         commands.entity(entity).despawn();

@@ -2,7 +2,8 @@ use bevy::{prelude::*, sprite::Anchor, math::UVec2};
 use crate::components::character_component::CharacterTimer;
 use crate::components::{character_component::Character, animation_state_component::AnimationState, player_component::Player};
 use crate::configs::config::{MyConfig, MySettingsConfig};
-use crate::utils::enums::CharacterDirection;
+use crate::configs::player_config::MyPlayerConfig;
+use crate::utils::enums::{CharacterDirection, InventoryDisplay};
 
 #[derive(Bundle)]
 pub struct PlayerBundle {
@@ -60,6 +61,9 @@ pub fn spawn_player(
 pub fn player_input_system(
     keyboard_input: Res<ButtonInput<KeyCode>>,
     settings_config: Res<MySettingsConfig>,
+    my_config: Res<MyConfig>,
+    current_inventory_display: ResMut<State<InventoryDisplay>>,
+    mut next_inventory_display: ResMut<NextState<InventoryDisplay>>,
     mut query: Query<(&mut Character,&mut CharacterTimer, &mut AnimationState), With<Player>>,
 ) {
     if query.is_empty() {
@@ -95,6 +99,14 @@ pub fn player_input_system(
     if keyboard_input.pressed(settings_config.controls_config.up) {
         delta_y += 1.0;
         animation_state.current_facing_direction = CharacterDirection::Up;
+    }
+    if keyboard_input.just_pressed(settings_config.controls_config.inventory) {
+        info!("Toggling InventoryDisplay state from {:#?}", current_inventory_display.get());
+        info!("Current Inventory:\n {:#?}", my_config.player_config.inventory);
+        match current_inventory_display.get() {
+            InventoryDisplay::Hidden => next_inventory_display.set(InventoryDisplay::Visible),
+            InventoryDisplay::Visible => next_inventory_display.set(InventoryDisplay::Hidden)
+        } 
     }
     animation_state.is_moving = delta_x != 0.0 || delta_y != 0.0;
     if !animation_state.is_moving {
