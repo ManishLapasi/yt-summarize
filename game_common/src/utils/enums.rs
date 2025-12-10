@@ -50,6 +50,13 @@ pub enum CharacterDirection {
     Right
 }
 
+#[derive(States, Hash, Eq, PartialEq, Clone, Debug, Default)]
+pub enum InventoryDisplay {
+    #[default]
+    Hidden,
+    Visible 
+}
+
 pub trait Persistable: Serialize + DeserializeOwned {
     fn save(&self, file_path: &Path) {
         match serde_yaml::to_string(&self) {

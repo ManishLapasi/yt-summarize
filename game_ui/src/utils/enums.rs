@@ -1,5 +1,19 @@
 use bevy::prelude::*;
 
+#[derive(Component)]
+pub struct Menu; 
+
+#[derive(Resource)]
+pub struct MenuStack {
+    pub menu_stack: Vec<Entity>
+}
+
+impl Default for MenuStack {
+    fn default() -> Self {
+        return MenuStack { menu_stack: vec![] };
+    }
+}
+
 #[derive(Component, Debug, Clone, Copy)]
 pub enum MenuButtonAction {
     // Startup Menu Options
@@ -22,5 +36,3 @@ pub struct MenuButtonName {
 #[derive(Debug, Clone, Event)]
 pub struct ExecuteMenuActionEvent(pub MenuButtonAction, pub Option<String>);
 
-#[derive(Component)]
-pub struct Menu; 

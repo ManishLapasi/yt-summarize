@@ -1,6 +1,6 @@
-use bevy::{asset::io::file, prelude::*};
-use game_common::{self, utils::enums::{GameState, MenuState, Persistable}};
-use game_ui;
+use bevy::prelude::*;
+use game_common::{self, configs::items_config::ItemRegistry, utils::enums::{GameState, InventoryDisplay, MenuState, Persistable}};
+use game_ui::{self, utils::enums::MenuStack};
 use anyhow::{Result as AnyhowResult, Error as AnyhowError};
 use std::path::Path;
 
@@ -22,9 +22,12 @@ fn main() -> AnyhowResult<(), AnyhowError> {
         .insert_resource(my_config)
         .insert_resource(settings_config)
         .insert_resource(asset_config)
+        .insert_resource(ItemRegistry::new())
+        .insert_resource(MenuStack::default())
         .add_plugins(game_common::plugins::default_plugin::MyDefaultPlugin)
         .insert_state(GameState::Menu)
         .insert_state(MenuState::StartupMenu)
+        .insert_state(InventoryDisplay::Hidden)
         .add_plugins(game_common::plugins::map_plugin::MapPlugin)
         .add_plugins(game_common::plugins::character_plugin::CharacterPlugin)
         .add_plugins(game_ui::plugins::ui_plugin::MyUIPlugin::new(input_dispatch_config, directional_navigation_config))
