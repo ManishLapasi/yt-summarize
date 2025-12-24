@@ -1,5 +1,4 @@
 use std::{default, path::Path, process};
-
 use bevy::prelude::*;
 use serde::{de::DeserializeOwned, Serialize};
 
@@ -59,6 +58,7 @@ pub enum InventoryDisplay {
 
 pub trait Persistable: Serialize + DeserializeOwned {
     fn save(&self, file_path: &Path) {
+        info!("[{}] - Saving", std::any::type_name::<Self>());
         match serde_yaml::to_string(&self) {
             Ok(yaml_string) => {
                 info!("Serialized to yaml string, saving...");
@@ -74,6 +74,7 @@ pub trait Persistable: Serialize + DeserializeOwned {
     }
 
     fn load(file_path: &Path) -> Self {
+        info!("[{}] - Loading", std::any::type_name::<Self>());
         match std::fs::read_to_string(file_path) {
             Ok(yaml_string) => {
                 info!("Deserialized from yaml file, loading...");
