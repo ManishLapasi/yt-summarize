@@ -25,20 +25,11 @@ impl FileSystems {
 #[derive(States, Hash, Eq, PartialEq, Clone, Debug, Default)]
 pub enum GameState {
     #[default]
-    Normal, 
-    Loading,
+    Startup,
     Menu,
+    Normal, 
     Paused,
     Teleporting
-}
-
-#[derive(States, Hash, Eq, PartialEq, Clone, Debug, Default)]
-pub enum MenuState {
-    #[default]
-    Normal,
-    Loading,
-    MainMenu,
-    StartupMenu,
 }
 
 #[derive(Debug)]
@@ -55,6 +46,21 @@ pub enum InventoryDisplay {
     Hidden,
     Visible 
 }
+#[derive(Component, Debug, Clone, Copy)]
+pub enum MenuType {
+    Normal,
+    LoadMenu,
+    MainMenu,
+    StartupMenu,
+}
+#[derive(Debug, Clone, Event)]
+pub struct MenuPushEvent(pub MenuType);
+
+#[derive(Debug, Clone, Event)]
+pub struct MenuPopEvent();
+
+#[derive(Debug, Clone, Event)]
+pub struct MenuPopAllEvent();
 
 pub trait Persistable: Serialize + DeserializeOwned {
     fn save(&self, file_path: &Path) {

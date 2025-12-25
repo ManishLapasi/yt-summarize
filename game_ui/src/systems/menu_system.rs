@@ -3,58 +3,13 @@ use std::{fs, path::Path};
 use bevy::{
     app::AppExit, color::palettes::css::{CRIMSON, GREEN, WHITE, BLUE}, input_focus::{ directional_navigation::{DirectionalNavigation, DirectionalNavigationMap}, InputFocus, InputFocusVisible }, math::CompassOctant, prelude::*
 };
-use game_common::{configs::config::{MyConfig, MySettingsConfig}, utils::enums::{FileSystems, GameState, MenuState, Persistable}};
+use game_common::{configs::config::{MyConfig, MySettingsConfig}, utils::enums::{FileSystems, GameState, MenuPopEvent, MenuPopAllEvent, MenuPushEvent, MenuType, Persistable}};
 use crate::utils::enums::{Active, ExecuteMenuActionEvent, Menu, MenuButtonAction, MenuButtonName, MenuStack};
 
-pub fn buttons(menu_state: &MenuState, config_dir: &String) -> Option<Vec<(MenuButtonAction, MenuButtonName)>> {
-    match menu_state {
-        MenuState::StartupMenu => {
-            Some(vec![
-                (MenuButtonAction::New, MenuButtonName{name: String::from("New")}),
-                (MenuButtonAction::Load, MenuButtonName{name: String::from("Load")}),
-                (MenuButtonAction::Settings, MenuButtonName{name: String::from("Settings")}),
-                (MenuButtonAction::Quit, MenuButtonName{name: String::from("Quit")}),
-            ])
-        },
-        MenuState::MainMenu => {
-            Some(vec![
-                (MenuButtonAction::Play, MenuButtonName{name: String::from("Play")}),
-                (MenuButtonAction::Save, MenuButtonName{name: String::from("Save")}),
-                (MenuButtonAction::Settings, MenuButtonName{name: String::from("Settings")}),
-                (MenuButtonAction::Quit, MenuButtonName{name: String::from("Quit")}),
-            ])
-        },
-        MenuState::Loading => {
-            let mut file_names = Vec::new();
-            for entry in fs::read_dir(Path::new(&format!("{}/saves", &config_dir))).ok()? {
-                let path = entry.ok()?.path();
-                if path.is_file() {
-                    if let Some(name) = path.file_name() {
-                        file_names.push(name.to_string_lossy().into_owned());
-                    }
-                }
-            }
-            info!("save_files - {:#?}", file_names);
-            Some(file_names.into_iter().map(|file_name| {
-                (MenuButtonAction::LoadFromFile, MenuButtonName{name: file_name.clone()})
-            }).collect())
-        }
-        _ => None
-    }
-}
-
-pub fn menu_system(
-    menu_state : Res<State<MenuState>>,
-    file_systems: Res<FileSystems>,
-    directional_nav_map: ResMut<DirectionalNavigationMap>,
-    input_focus: ResMut<InputFocus>,
-    menu_stack: ResMut<MenuStack>,
-    mut commands: Commands,
-) {
-    let buttons: Vec<(MenuButtonAction, MenuButtonName)> = match buttons(menu_state.get(), &file_systems.config_dir) {
-        Some(_buttons) => _buttons,
-        None => {return;}
-    };
+pub fn menu_skeleton(
+    commands: &mut Commands,
+    buttons: Vec<(MenuButtonAction, MenuButtonName)>
+) -> (Entity, Vec<Entity>) {
     let menu_window = commands.spawn((
         Menu,
         Node {
@@ -103,7 +58,44 @@ pub fn menu_system(
         _button_id
         })
     .collect();
-    push_onto_stack(commands, menu_stack, menu_window, &button_entities, input_focus, directional_nav_map);
+    return (menu_window, button_entities);
+}
+
+pub fn buttons(menu_type: &MenuType, config_dir: &String) -> Option<Vec<(MenuButtonAction, MenuButtonName)>> {
+    match menu_type {
+        MenuType::StartupMenu => {
+            Some(vec![
+                (MenuButtonAction::New, MenuButtonName{name: String::from("New")}),
+                (MenuButtonAction::Load, MenuButtonName{name: String::from("Load")}),
+                (MenuButtonAction::Settings, MenuButtonName{name: String::from("Settings")}),
+                (MenuButtonAction::Quit, MenuButtonName{name: String::from("Quit")}),
+            ])
+        },
+        MenuType::MainMenu => {
+            Some(vec![
+                (MenuButtonAction::Play, MenuButtonName{name: String::from("Play")}),
+                (MenuButtonAction::Save, MenuButtonName{name: String::from("Save")}),
+                (MenuButtonAction::Settings, MenuButtonName{name: String::from("Settings")}),
+                (MenuButtonAction::Quit, MenuButtonName{name: String::from("Quit")}),
+            ])
+        },
+        MenuType::LoadMenu => {
+            let mut file_names = Vec::new();
+            for entry in fs::read_dir(Path::new(&format!("{}/saves", &config_dir))).ok()? {
+                let path = entry.ok()?.path();
+                if path.is_file() {
+                    if let Some(name) = path.file_name() {
+                        file_names.push(name.to_string_lossy().into_owned());
+                    }
+                }
+            }
+            info!("save_files - {:#?}", file_names);
+            Some(file_names.into_iter().map(|file_name| {
+                (MenuButtonAction::LoadFromFile, MenuButtonName{name: file_name.clone()})
+            }).collect())
+        }
+        _ => None
+    }
 }
 
 pub fn set_input_focus(
@@ -111,19 +103,28 @@ pub fn set_input_focus(
     menu_stack: ResMut<MenuStack>,
     mut input_focus: ResMut<InputFocus>,
 ) {
+    set_input_focus_helper(&mut commands, &menu_stack, &mut input_focus);
+}
+
+pub fn set_input_focus_helper(
+    commands: &mut Commands,
+    menu_stack: &MenuStack,
+    input_focus: &mut InputFocus,
+) {
     if menu_stack.menu_stack.len() == 0 {
         info!("Empty Menu Stack, can't set a focus");
         return;
     }
     match menu_stack.menu_stack.last() {
         Some(last_menu) => {
-            if last_menu.iter().len() == 0 { return; }
-            for button_entity in &last_menu[1..] {
+            let (_last_menu_type, last_menu_entities) = last_menu;
+            if last_menu_entities.iter().len() == 0 { return; }
+            for button_entity in &last_menu_entities[1..] {
                 commands.entity(*button_entity).insert(Active);
             }
-            commands.entity(last_menu[0]).insert(Visibility::Visible);
-            info!("Setting input focus to {:#?}", last_menu[0]);
-            input_focus.set(last_menu[1]);
+            commands.entity(last_menu_entities[0]).insert(Visibility::Visible);
+            info!("Setting input focus to {:#?}", last_menu_entities[0]);
+            input_focus.set(last_menu_entities[1]);
         },
         None => {
             info!("Empty Menu Stack, can't set a focus");
@@ -132,49 +133,82 @@ pub fn set_input_focus(
 }
 
 pub fn push_onto_stack(
-    mut commands: Commands,
-    mut menu_stack: ResMut<MenuStack>,
+    commands: &mut Commands,
+    menu_type: MenuType,
+    menu_stack: &mut MenuStack,
     menu_window: Entity,
     button_entities: &Vec<Entity>,
-    input_focus: ResMut<InputFocus>,
-    mut directional_nav_map: ResMut<DirectionalNavigationMap>,
+    input_focus: &mut InputFocus,
+    directional_nav_map: &mut DirectionalNavigationMap,
 ) {
     directional_nav_map.add_looping_edges(&button_entities, CompassOctant::South);
     info!("Menu window: {:#?}, Buttons: {:#?}", menu_window, button_entities);
     match menu_stack.menu_stack.last() {
         Some(last_menu) => {
-            if last_menu.iter().len() == 0 { return; }
-            for button_entity in &last_menu[1..] {
+            let (_last_menu_type, last_menu_entities) = last_menu;
+            if last_menu_entities.iter().len() == 0 { return; }
+            for button_entity in &last_menu_entities[1..] {
                 commands.entity(*button_entity).remove::<Active>();
             }
-            commands.entity(last_menu[0]).insert(Visibility::Hidden);
+            commands.entity(last_menu_entities[0]).insert(Visibility::Hidden);
         },
         None => {
             info!("Menu empty before push, so no need to remove `Active`");
         }
     }
-    menu_stack.menu_stack.push(std::iter::once(menu_window).chain(button_entities.clone().into_iter()).collect());
-    set_input_focus(commands, menu_stack, input_focus);
+    menu_stack.menu_stack.push((menu_type, std::iter::once(menu_window).chain(button_entities.clone().into_iter()).collect()));
+    set_input_focus_helper(commands, menu_stack, input_focus);
+}
+
+pub fn pop_all_from_stack(
+    commands: &mut Commands,
+    menu_stack: &mut MenuStack,
+    input_focus: &mut InputFocus,
+) {
+    while menu_stack.menu_stack.len() > 0 {
+        match menu_stack.menu_stack.pop() {
+            Some(last_menu) => {
+                let (_last_menu_type, last_menu_entities) = last_menu;
+                if last_menu_entities.iter().len() == 0 { return; }
+                commands.entity(last_menu_entities[0]).despawn();
+            },
+            None => {
+                info!("Somehow an empty menu got added to the stack, possible bug");
+                return;
+            }
+        }
+    }
 }
 
 pub fn pop_from_stack(
-    mut commands: Commands,
-    mut menu_stack: ResMut<MenuStack>,
-    input_focus: ResMut<InputFocus>,
+    commands: &mut Commands,
+    menu_stack: &mut MenuStack,
+    input_focus: &mut InputFocus,
 ) {
-    if menu_stack.menu_stack.len() == 0 { 
-        info!("Menu stack empty, no need to pop");
-        return; 
+    match menu_stack.menu_stack.last() {
+        Some(last_menu) => {
+            info!("#{:?}", last_menu);
+            let (last_menu_type, _last_menu_entities) = last_menu;
+            match last_menu_type {
+                MenuType::StartupMenu => {
+                    info!("Not allowed to pop!");
+                    return;
+                }
+                _ => {
+                    info!("Safe to pop");
+                }
+            }
+        },
+        None => {
+            info!("Menu stack empty, nothing to pop!");
+        }
     }
     match menu_stack.menu_stack.pop() {
         Some(last_menu) => {
-            if last_menu.iter().len() == 0 { return; }
-            commands.entity(last_menu[0]).despawn();
-            /* this should not be necessary since it is despawned as part of the menu itself
-            for button_entity in &last_menu[1..] {
-                commands.entity(*button_entity).remove::<Active>();
-            }
-            */
+            info!("Popping #{:?}", last_menu);
+            let (_last_menu_type, last_menu_entities) = last_menu;
+            if last_menu_entities.iter().len() == 0 { return; }
+            commands.entity(last_menu_entities[0]).despawn();
         },
         None => {
             info!("Somehow an empty menu got added to the stack, possible bug");
@@ -183,8 +217,9 @@ pub fn pop_from_stack(
     }
     match menu_stack.menu_stack.last() {
         Some(last_menu) => {
-            if last_menu.iter().len() == 0 { return; }
-            set_input_focus(commands, menu_stack, input_focus);
+            let (_last_menu_type, last_menu_entities) = last_menu;
+            if last_menu_entities.iter().len() == 0 { return; }
+            set_input_focus_helper(commands, menu_stack, input_focus);
         },
         None => {
             info!("Menu empty before push, so no need to remove `Active`");
@@ -232,18 +267,20 @@ pub fn menu_navigation_action (
 
 pub fn execute_menu_action (
     mut menu_action_events: EventReader<ExecuteMenuActionEvent>,
+    mut menu_push_action_writer: EventWriter<MenuPushEvent>,
+    mut menu_pop_action_writer: EventWriter<MenuPopEvent>,
+    mut menu_pop_all_action_writer: EventWriter<MenuPopAllEvent>,
     mut my_config: ResMut<MyConfig>,
     settings_config: Res<MySettingsConfig>,
     mut file_systems: ResMut<FileSystems>,
     mut game_state: ResMut<NextState<GameState>>,
-    mut menu_state : ResMut<NextState<MenuState>>,
     mut app_exit_events: EventWriter<AppExit>
 ) {
     for event in menu_action_events.read() {
         match event.0 {
             MenuButtonAction::Play => {
                 game_state.set(GameState::Normal);
-                menu_state.set(MenuState::Normal);
+                menu_pop_action_writer.write(MenuPopEvent());
             }
             MenuButtonAction::Save => {
                 info!("Saving game data to {:#?} ...", file_systems.base_save);
@@ -259,7 +296,7 @@ pub fn execute_menu_action (
             }
             MenuButtonAction::Load => {
                 info!("Spawning Load Menu");
-                menu_state.set(MenuState::Loading);
+                menu_push_action_writer.write(MenuPushEvent(MenuType::LoadMenu));
             },
             MenuButtonAction::LoadFromFile => {
                 info!("Loading from file");
@@ -271,15 +308,52 @@ pub fn execute_menu_action (
                     },
                     None => {}
                 }
-                menu_state.set(MenuState::Normal);
+                menu_pop_action_writer.write(MenuPopEvent());
+                menu_pop_all_action_writer.write(MenuPopAllEvent());
                 game_state.set(GameState::Teleporting);
             },
             MenuButtonAction::New => {
                 info!("Starting new game");
-                menu_state.set(MenuState::Normal);
+                menu_pop_all_action_writer.write(MenuPopAllEvent());
                 game_state.set(GameState::Teleporting);
             }
         }
+    }
+}
+
+pub fn execute_menu_push_action(
+    mut menu_push_action_events: EventReader<MenuPushEvent>,
+    file_systems: Res<FileSystems>,
+    mut directional_nav_map: ResMut<DirectionalNavigationMap>,
+    mut input_focus: ResMut<InputFocus>,
+    mut menu_stack: ResMut<MenuStack>,
+    mut commands: Commands,
+) {
+    for event in menu_push_action_events.read() {
+        let menu_type = event.0;
+        let buttons: Vec<(MenuButtonAction, MenuButtonName)> = match buttons(&menu_type, &file_systems.config_dir) {
+            Some(_buttons) => _buttons,
+            None => {return;}
+        };
+        let (menu_window, button_entities) = menu_skeleton(&mut commands, buttons);
+        push_onto_stack(&mut commands, menu_type, &mut menu_stack, menu_window, &button_entities, &mut input_focus, &mut directional_nav_map);
+    }
+}
+
+pub fn execute_menu_pop_action(
+    mut menu_pop_action_events: EventReader<MenuPopEvent>,
+    mut menu_pop_all_action_events: EventReader<MenuPopAllEvent>,
+    mut input_focus: ResMut<InputFocus>,
+    mut menu_stack: ResMut<MenuStack>,
+    mut commands: Commands,
+) {
+    for _event in menu_pop_action_events.read() {
+        info!("Executing pop action!");
+        pop_from_stack(&mut commands, &mut menu_stack, &mut input_focus);
+    }
+    for _event in menu_pop_all_action_events.read() {
+        info!("Executing pop all action!");
+        pop_all_from_stack(&mut commands, &mut menu_stack, &mut input_focus);
     }
 }
 

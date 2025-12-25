@@ -4,7 +4,7 @@ use bevy::input_focus::
     InputDispatchPlugin, InputFocusVisible,
 };
 use bevy::{prelude::* ,app::Plugin};
-use game_common::utils::enums::{GameState, MenuState};
+use game_common::utils::enums::GameState;
 
 pub struct MyUIPlugin {
     _input_dispatch_config: crate::configs::input_dispatch_config::MyInputDispatchConfig,
@@ -29,20 +29,10 @@ impl Plugin for MyUIPlugin {
                 Update, (
                     crate::systems::menu_system::highlight_focused_element.run_if(in_state(GameState::Menu)),
                     crate::systems::menu_system::menu_navigation_action.run_if(in_state(GameState::Menu)),
-                    crate::systems::menu_system::execute_menu_action
-            ))
-            .add_systems(
-                OnEnter(GameState::Menu), crate::systems::menu_system::menu_system,
-            )
-            .add_systems(
-                OnEnter(MenuState::Loading), crate::systems::menu_system::menu_system,
-            )
-            .add_systems(
-                OnExit(MenuState::Loading), crate::systems::menu_system::pop_from_stack,
-            )
-            .add_systems(
-                OnExit(GameState::Menu), crate::systems::menu_system::pop_from_stack,
-            );
+                    crate::systems::menu_system::execute_menu_action,
+                    crate::systems::menu_system::execute_menu_push_action,
+                    crate::systems::menu_system::execute_menu_pop_action
+            ));
 
     }
 }

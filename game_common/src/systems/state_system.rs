@@ -1,33 +1,28 @@
 use bevy::prelude::*;
 
-use crate::utils::enums::{GameState, MenuState};
+use crate::utils::enums::{GameState, MenuPushEvent, MenuPopEvent, MenuType};
 
 pub fn state_system(
     keyboard_input: Res<ButtonInput<KeyCode>>,
     current_game_state: ResMut<State<GameState>>,
-    current_menu_state: ResMut<State<MenuState>>,
     mut next_game_state: ResMut<NextState<GameState>>,
-    mut next_menu_state: ResMut<NextState<MenuState>>
+    mut menu_push_action_writer: EventWriter<MenuPushEvent>,
+    mut menu_pop_action_writer: EventWriter<MenuPopEvent>,
 ) {
     if keyboard_input.just_pressed(KeyCode::Escape) {
         match current_game_state.get() {
             GameState::Normal => {
                 next_game_state.set(GameState::Menu);
-                next_menu_state.set(MenuState::MainMenu);
+                menu_push_action_writer.write(MenuPushEvent(MenuType::MainMenu));
             },
             GameState::Menu=> {
-                match current_menu_state.get() {
-                    MenuState::Loading => {
-                        next_menu_state.set(MenuState::StartupMenu);
-                    },
-                    MenuState::StartupMenu => {},
-                    _ => {
-                        next_game_state.set(GameState::Normal);
-                        next_menu_state.set(MenuState::Normal);
-                    }
-                }
+                menu_pop_action_writer.write(MenuPopEvent());
             }
             GameState::Paused => next_game_state.set(GameState::Normal),
+            GameState::Startup => {
+                next_game_state.set(GameState::Menu);
+                menu_push_action_writer.write(MenuPushEvent(MenuType::StartupMenu));
+            },
             _ => {}
         }
     } 
