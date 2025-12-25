@@ -1,10 +1,13 @@
 use bevy::prelude::*;
 use game_common::{self, configs::items_config::ItemRegistry, utils::enums::{GameState, InventoryDisplay, Persistable}};
 use game_ui::{self, utils::enums::MenuStack};
+use bevy::log::tracing_subscriber;
 use anyhow::{Result as AnyhowResult, Error as AnyhowError};
 use std::path::Path;
 
 fn main() -> AnyhowResult<(), AnyhowError> {
+    tracing_subscriber::fmt().init();
+    info!("Starting up!"); 
     let config_dir = "../config/";
     let assets_dir = "../assets/";
     let base_save = "new_save.yaml";
