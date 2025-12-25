@@ -1,4 +1,5 @@
 use bevy::prelude::*;
+use game_common::utils::enums::MenuType;
 
 #[derive(Component)]
 pub struct Menu; 
@@ -6,9 +7,11 @@ pub struct Menu;
 #[derive(Component, Clone)]
 pub struct Active;
 
+
+
 #[derive(Resource)]
 pub struct MenuStack {
-    pub menu_stack: Vec<Vec<Entity>>
+    pub menu_stack: Vec<(MenuType,Vec<Entity>)>
 }
 
 impl Default for MenuStack {
@@ -38,4 +41,5 @@ pub struct MenuButtonName {
 
 #[derive(Debug, Clone, Event)]
 pub struct ExecuteMenuActionEvent(pub MenuButtonAction, pub Option<String>);
+
 

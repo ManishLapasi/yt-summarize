@@ -1,11 +1,10 @@
 use bevy::prelude::*;
-use game_common::{self, configs::items_config::ItemRegistry, utils::enums::{GameState, InventoryDisplay, MenuState, Persistable}};
+use game_common::{self, configs::items_config::ItemRegistry, utils::enums::{GameState, InventoryDisplay, Persistable}};
 use game_ui::{self, utils::enums::MenuStack};
 use anyhow::{Result as AnyhowResult, Error as AnyhowError};
 use std::path::Path;
 
 fn main() -> AnyhowResult<(), AnyhowError> {
- 
     let config_dir = "../config/";
     let assets_dir = "../assets/";
     let base_save = "new_save.yaml";
@@ -25,13 +24,15 @@ fn main() -> AnyhowResult<(), AnyhowError> {
         .insert_resource(ItemRegistry::new())
         .insert_resource(MenuStack::default())
         .add_plugins(game_common::plugins::default_plugin::MyDefaultPlugin)
-        .insert_state(GameState::Menu)
-        .insert_state(MenuState::StartupMenu)
+        .insert_state(GameState::Startup)
         .insert_state(InventoryDisplay::Hidden)
         .add_plugins(game_common::plugins::map_plugin::MapPlugin)
         .add_plugins(game_common::plugins::character_plugin::CharacterPlugin)
         .add_plugins(game_ui::plugins::ui_plugin::MyUIPlugin::new(input_dispatch_config, directional_navigation_config))
         .add_event::<game_ui::utils::enums::ExecuteMenuActionEvent>()
+        .add_event::<game_common::utils::enums::MenuPushEvent>()
+        .add_event::<game_common::utils::enums::MenuPopEvent>()
+        .add_event::<game_common::utils::enums::MenuPopAllEvent>()
         .add_systems(Startup, (
             game_common::systems::camera_systems::setup_camera,
         ))
