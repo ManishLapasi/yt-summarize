@@ -1,6 +1,6 @@
 use bevy::prelude::*;
-use game_common::{self, configs::items_config::ItemRegistry, utils::enums::{GameState, InventoryDisplay, Persistable}};
-use game_ui::{self, utils::enums::MenuStack};
+use game_common::{self, configs::items_config::ItemRegistry, utils::enums::{GameState, InventoryDisplay, Persistable, MenuStack}};
+use game_ui;
 use bevy::log::tracing_subscriber;
 use anyhow::{Result as AnyhowResult, Error as AnyhowError};
 use std::path::Path;
@@ -38,9 +38,6 @@ fn main() -> AnyhowResult<(), AnyhowError> {
         .add_event::<game_common::utils::enums::MenuPopAllEvent>()
         .add_systems(Startup, (
             game_common::systems::camera_systems::setup_camera,
-        ))
-        .add_systems(PostStartup, (
-            game_ui::systems::menu_system::set_input_focus,
         ))
         .add_systems(Update, (
             game_common::systems::player_systems::player_input_system.run_if(in_state(GameState::Normal)),

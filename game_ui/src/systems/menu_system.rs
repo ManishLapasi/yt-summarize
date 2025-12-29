@@ -3,8 +3,8 @@ use std::{fs, path::Path};
 use bevy::{
     app::AppExit, color::palettes::css::{CRIMSON, GREEN, WHITE, BLUE}, input_focus::{ directional_navigation::{DirectionalNavigation, DirectionalNavigationMap}, InputFocus, InputFocusVisible }, math::CompassOctant, prelude::*
 };
-use game_common::{configs::config::{MyConfig, MySettingsConfig}, utils::enums::{FileSystems, GameState, MenuPopEvent, MenuPopAllEvent, MenuPushEvent, MenuType, Persistable}};
-use crate::utils::enums::{Active, ExecuteMenuActionEvent, Menu, MenuButtonAction, MenuButtonName, MenuStack};
+use game_common::{configs::config::{MyConfig, MySettingsConfig}, utils::enums::{FileSystems, GameState, MenuStack, MenuPopEvent, MenuPopAllEvent, MenuPushEvent, MenuType, Persistable}};
+use crate::utils::enums::{Active, ExecuteMenuActionEvent, Menu, MenuButtonAction, MenuButtonName};
 
 pub fn menu_skeleton(
     commands: &mut Commands,
@@ -201,6 +201,7 @@ pub fn pop_from_stack(
         },
         None => {
             info!("Menu stack empty, nothing to pop!");
+            return;
         }
     }
     match menu_stack.menu_stack.pop() {
@@ -222,7 +223,7 @@ pub fn pop_from_stack(
             set_input_focus_helper(commands, menu_stack, input_focus);
         },
         None => {
-            info!("Menu empty before push, so no need to remove `Active`");
+            info!("Menu empty after pop, so no need to set explicit focus");
         }
     }   
 }
@@ -346,14 +347,21 @@ pub fn execute_menu_pop_action(
     mut input_focus: ResMut<InputFocus>,
     mut menu_stack: ResMut<MenuStack>,
     mut commands: Commands,
+    mut game_state: ResMut<NextState<GameState>>
 ) {
     for _event in menu_pop_action_events.read() {
         info!("Executing pop action!");
         pop_from_stack(&mut commands, &mut menu_stack, &mut input_focus);
+        if menu_stack.menu_stack.len() == 0 {
+            game_state.set(GameState::Normal);
+        }
     }
     for _event in menu_pop_all_action_events.read() {
         info!("Executing pop all action!");
         pop_all_from_stack(&mut commands, &mut menu_stack, &mut input_focus);
+        if menu_stack.menu_stack.len() == 0 {
+            game_state.set(GameState::Normal);
+        }
     }
 }
 
