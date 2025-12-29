@@ -53,6 +53,18 @@ pub enum MenuType {
     MainMenu,
     StartupMenu,
 }
+
+#[derive(Resource)]
+pub struct MenuStack {
+    pub menu_stack: Vec<(MenuType,Vec<Entity>)>
+}
+
+impl Default for MenuStack {
+    fn default() -> Self {
+        return MenuStack { menu_stack: vec![] };
+    }
+}
+
 #[derive(Debug, Clone, Event)]
 pub struct MenuPushEvent(pub MenuType);
 
