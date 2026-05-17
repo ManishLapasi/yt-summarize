@@ -1,4 +1,6 @@
 *.env
-outputs/**
+outputs/*
 
-!outputs/dQw4w9WgXcQ/**
+!outputs/dQw4w9WgXcQ/
+
+**/*.mp4

@@ -1,4 +1,4 @@
-# ytsummarize
+# yt-summarize
 
 Downloads a YouTube video, extracts the transcript, asks an LLM to identify key moments, grabs the corresponding frames with ffmpeg, and writes a markdown summary with embedded screenshots.
 
@@ -18,13 +18,13 @@ cp .env.example .env
 
 ```bash
 # build once
-docker build -t ytsummarize .
+docker build -t yt-summarize .
 
 # run
 docker run --rm \
   -v $(pwd)/.env:/app/.env \
   -v /your/local/dir:/output \
-  ytsummarize "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+  yt-summarize "https://www.youtube.com/watch?v=dQw4w9WgXcQ" all
 ```
 
 Files land in `/your/local/dir/<video_id>/`.
@@ -34,6 +34,7 @@ Files land in `/your/local/dir/<video_id>/`.
 ```
 <video_id>/
   summary.md        ← markdown with embedded frame references
+  summary.html      ← html with embedded frame references
   video.mp4         ← downloaded video (delete after to save space)
   frames/
     01_Introduction.jpg
@@ -83,8 +84,9 @@ Any OpenAI-compatible `/v1/chat/completions` endpoint works. Examples:
 .
 ├── main.go       # pipeline: transcript → download → analyze → frames → markdown
 ├── config.go     # Config struct, loadEnv(), loadConfig()
-├── llm.go        # TranscriptEntry, ChatRequest/Response, KeyMoment, Summary, SessonStats
-├── utils.go      # Common helpers 
+├── llm.go        # LLM helpers - TranscriptEntry, ChatRequest/Response, KeyMoment, Summary, SessonStats
+├── utils.go      # Common helpers - run commands, save outputs 
+├── yt.go         # Youtube helpers - get transcripts/video
 ├── go.mod
 ├── Dockerfile
 ```
