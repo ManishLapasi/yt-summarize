@@ -125,7 +125,7 @@ Respond with ONLY valid JSON matching this exact structure:
     {
       "timestamp": 42.5,
       "title": "Short label for this moment",
-      "description": "What happens / why it matters (1-2 sentences)"
+      "description": "What happens / why it matters (3-5 sentences)"
     }
   ],
   "takeaways": ["key insight 1", "key insight 2", "key insight 3"]

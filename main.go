@@ -9,7 +9,7 @@ import (
 // ── config defaults ───────────────────────────────────────────────────────────
  
 const (
-	maxTokens        = 4096
+	maxTokens        = 16384 
 	defaultMaxBudget = 1.00
  
 	// Fallback pricing if not set in .env — conservative over-estimate
