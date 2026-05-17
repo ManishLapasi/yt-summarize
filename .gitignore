@@ -1,0 +1,4 @@
+*.env
+outputs/**
+
+!outputs/dQw4w9WgXcQ/**
