@@ -1,6 +1,3 @@
-*.env
-outputs/*
-
-!outputs/dQw4w9WgXcQ/
-
-**/*.mp4
+*.*
+!main.pdf
+!main.tex
