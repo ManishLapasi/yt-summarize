@@ -39,7 +39,7 @@ pub struct MenuButtonName {
     pub name: String
 }
 
-#[derive(Debug, Clone, Event)]
+#[derive(Debug, Clone, Message)]
 pub struct ExecuteMenuActionEvent(pub MenuButtonAction, pub Option<String>);
 
 

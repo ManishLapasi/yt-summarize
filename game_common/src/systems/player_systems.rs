@@ -2,20 +2,7 @@ use bevy::{prelude::*, sprite::Anchor, math::UVec2};
 use crate::components::character_component::CharacterTimer;
 use crate::components::{character_component::Character, animation_state_component::AnimationState, player_component::Player};
 use crate::configs::config::{MyConfig, MySettingsConfig};
-use crate::configs::player_config::MyPlayerConfig;
 use crate::utils::enums::{CharacterDirection, InventoryDisplay};
-
-#[derive(Bundle)]
-pub struct PlayerBundle {
-    pub player: Player,
-    pub character: Character,
-    pub animation_state: AnimationState,
-    pub timer: CharacterTimer,
-    pub sprite: Sprite,
-    pub transform: Transform,
-    pub global_transform: GlobalTransform,
-    pub visibility: Visibility
-}
 
 pub fn spawn_player(
     mut commands: Commands,
@@ -35,27 +22,31 @@ pub fn spawn_player(
 
     let initial_pos = Vec3::new(my_config.player_config.pos.0, my_config.player_config.pos.1, 10.0);
 
-    commands.spawn( PlayerBundle {
-        player: Player,
-        character: crate::components::character_component::Character{
+    info!("Spawning player {}", initial_pos);
+
+    commands.spawn((
+        Player,
+        crate::components::character_component::Character{
             movable: true,
             ..default()
         },
-        animation_state: crate::components::animation_state_component::AnimationState::default(), 
-        timer: crate::components::character_component::CharacterTimer::default(),
-        sprite: Sprite {
+        crate::components::animation_state_component::AnimationState::default(), 
+        crate::components::character_component::CharacterTimer::default(),
+        Sprite {
             texture_atlas: Some(TextureAtlas { 
                 layout: texture_atlas_layout_handle,
                 index: 1
             }),
-            anchor: Anchor::Center,
             image: asset_server.load(&my_config.sprite_config.sprite_path),
             ..default()
         },
-        transform: Transform::from_translation(initial_pos),
-        global_transform: GlobalTransform::default(),
-        visibility: Visibility::Visible
-    });
+        Anchor::CENTER,
+        Transform::from_translation(initial_pos),
+        //GlobalTransform::default(),
+        Visibility::Visible
+    ));
+
+    info!("Spawned player!");
 }
 
 pub fn player_input_system(

@@ -22,7 +22,7 @@ impl Plugin for MyUIPlugin {
         app
             .insert_resource(InputFocusVisible(true))
             .add_plugins((
-                InputDispatchPlugin,
+                //InputDispatchPlugin,
                 DirectionalNavigationPlugin,
             ))
             .add_systems(

@@ -63,7 +63,7 @@ pub fn character_animation_system(
             return;
         }
         character_timer.timer.tick(time.delta());
-        if character_timer.timer.finished() {
+        if character_timer.timer.is_finished() {
             animation_state.current_frame_x = (animation_state.current_frame_x + 1.0) % frames_per_row as f32;
             if let Some(texture_atlas) = &mut sprite.texture_atlas {
                 texture_atlas.index = match animation_state.current_facing_direction {

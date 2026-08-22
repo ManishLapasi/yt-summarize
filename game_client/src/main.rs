@@ -32,10 +32,10 @@ fn main() -> AnyhowResult<(), AnyhowError> {
         .add_plugins(game_common::plugins::map_plugin::MapPlugin)
         .add_plugins(game_common::plugins::character_plugin::CharacterPlugin)
         .add_plugins(game_ui::plugins::ui_plugin::MyUIPlugin::new(input_dispatch_config, directional_navigation_config))
-        .add_event::<game_ui::utils::enums::ExecuteMenuActionEvent>()
-        .add_event::<game_common::utils::enums::MenuPushEvent>()
-        .add_event::<game_common::utils::enums::MenuPopEvent>()
-        .add_event::<game_common::utils::enums::MenuPopAllEvent>()
+        .add_message::<game_ui::utils::enums::ExecuteMenuActionEvent>()
+        .add_message::<game_common::utils::enums::MenuPushEvent>()
+        .add_message::<game_common::utils::enums::MenuPopEvent>()
+        .add_message::<game_common::utils::enums::MenuPopAllEvent>()
         .add_systems(Startup, (
             game_common::systems::camera_systems::setup_camera,
         ))

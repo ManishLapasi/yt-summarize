@@ -6,8 +6,8 @@ pub fn state_system(
     keyboard_input: Res<ButtonInput<KeyCode>>,
     current_game_state: ResMut<State<GameState>>,
     mut next_game_state: ResMut<NextState<GameState>>,
-    mut menu_push_action_writer: EventWriter<MenuPushEvent>,
-    mut menu_pop_action_writer: EventWriter<MenuPopEvent>,
+    mut menu_push_action_writer: MessageWriter<MenuPushEvent>,
+    mut menu_pop_action_writer: MessageWriter<MenuPopEvent>,
 ) {
     if keyboard_input.just_pressed(KeyCode::Escape) {
         match current_game_state.get() {

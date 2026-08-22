@@ -5,8 +5,8 @@ use crate::utils::enums::Persistable;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MyWindowConfig {
-    pub window_width: f32,
-    pub window_height: f32,
+    pub window_width: u32,
+    pub window_height: u32,
     pub resizable: bool,
     pub present_mode: PresentMode
 }

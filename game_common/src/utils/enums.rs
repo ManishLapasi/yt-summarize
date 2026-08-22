@@ -65,13 +65,13 @@ impl Default for MenuStack {
     }
 }
 
-#[derive(Debug, Clone, Event)]
+#[derive(Debug, Clone, Message)]
 pub struct MenuPushEvent(pub MenuType);
 
-#[derive(Debug, Clone, Event)]
+#[derive(Debug, Clone, Message)]
 pub struct MenuPopEvent();
 
-#[derive(Debug, Clone, Event)]
+#[derive(Debug, Clone, Message)]
 pub struct MenuPopAllEvent();
 
 pub trait Persistable: Serialize + DeserializeOwned {

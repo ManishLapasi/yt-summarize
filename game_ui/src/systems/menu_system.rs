@@ -1,7 +1,7 @@
 use std::{fs, path::Path};
 
 use bevy::{
-    app::AppExit, color::palettes::css::{CRIMSON, GREEN, WHITE, BLUE}, input_focus::{ directional_navigation::{DirectionalNavigation, DirectionalNavigationMap}, InputFocus, InputFocusVisible }, math::CompassOctant, prelude::*
+    app::AppExit, color::palettes::css::{BLUE, CRIMSON, GREEN, WHITE}, input_focus::{ FocusCause, InputFocus, InputFocusVisible, directional_navigation::{DirectionalNavigation, DirectionalNavigationMap} }, math::CompassOctant, prelude::*
 };
 use game_common::{configs::config::{MyConfig, MySettingsConfig}, utils::enums::{FileSystems, GameState, MenuStack, MenuPopEvent, MenuPopAllEvent, MenuPushEvent, MenuType, Persistable}};
 use crate::utils::enums::{Active, ExecuteMenuActionEvent, Menu, MenuButtonAction, MenuButtonName};
@@ -39,7 +39,7 @@ pub fn menu_skeleton(
     };
     let button_text_style = (
         TextFont {
-            font_size: 33.0,
+            font_size: FontSize::Px(33.0),
             ..default()
         },
         TextColor(GREEN.into()),
@@ -124,7 +124,7 @@ pub fn set_input_focus_helper(
             }
             commands.entity(last_menu_entities[0]).insert(Visibility::Visible);
             info!("Setting input focus to {:#?}", last_menu_entities[0]);
-            input_focus.set(last_menu_entities[1]);
+            input_focus.set(last_menu_entities[1], FocusCause::Navigated);
         },
         None => {
             info!("Empty Menu Stack, can't set a focus");
@@ -163,7 +163,7 @@ pub fn push_onto_stack(
 pub fn pop_all_from_stack(
     commands: &mut Commands,
     menu_stack: &mut MenuStack,
-    input_focus: &mut InputFocus,
+    _input_focus: &mut InputFocus,
 ) {
     while menu_stack.menu_stack.len() > 0 {
         match menu_stack.menu_stack.pop() {
@@ -188,6 +188,7 @@ pub fn pop_from_stack(
     match menu_stack.menu_stack.last() {
         Some(last_menu) => {
             info!("#{:?}", last_menu);
+            /*
             let (last_menu_type, _last_menu_entities) = last_menu;
             match last_menu_type {
                 MenuType::StartupMenu => {
@@ -198,6 +199,7 @@ pub fn pop_from_stack(
                     info!("Safe to pop");
                 }
             }
+            */
         },
         None => {
             info!("Menu stack empty, nothing to pop!");
@@ -231,7 +233,7 @@ pub fn pop_from_stack(
 pub fn menu_navigation_action (
     input_focus_visible: Res<InputFocusVisible>,
     keyboard_input: Res<ButtonInput<KeyCode>>,
-    mut menu_action_writer: EventWriter<ExecuteMenuActionEvent>,
+    mut menu_action_writer: MessageWriter<ExecuteMenuActionEvent>,
     mut directional_navigation: DirectionalNavigation,
     query: Query<(Entity, &MenuButtonAction, &MenuButtonName), With <Active>>
 ) {
@@ -256,7 +258,7 @@ pub fn menu_navigation_action (
     } else if keyboard_input.just_pressed(KeyCode::Enter) {
         let input_focus = directional_navigation.focus;
         for (entity, menu_button_action, menu_button_name) in query.iter() {
-            if input_focus.0 == Some(entity) && input_focus_visible.0 {
+            if input_focus.get() == Some(entity) && input_focus_visible.0 {
                 info!("Executing {:#?}", menu_button_action);
                 menu_action_writer.write(ExecuteMenuActionEvent(*menu_button_action, Some(menu_button_name.name.to_string())));
                 return;
@@ -267,15 +269,15 @@ pub fn menu_navigation_action (
 }
 
 pub fn execute_menu_action (
-    mut menu_action_events: EventReader<ExecuteMenuActionEvent>,
-    mut menu_push_action_writer: EventWriter<MenuPushEvent>,
-    mut menu_pop_action_writer: EventWriter<MenuPopEvent>,
-    mut menu_pop_all_action_writer: EventWriter<MenuPopAllEvent>,
+    mut menu_action_events: MessageReader<ExecuteMenuActionEvent>,
+    mut menu_push_action_writer: MessageWriter<MenuPushEvent>,
+    mut menu_pop_action_writer: MessageWriter<MenuPopEvent>,
+    mut menu_pop_all_action_writer: MessageWriter<MenuPopAllEvent>,
     mut my_config: ResMut<MyConfig>,
     settings_config: Res<MySettingsConfig>,
     mut file_systems: ResMut<FileSystems>,
     mut game_state: ResMut<NextState<GameState>>,
-    mut app_exit_events: EventWriter<AppExit>
+    mut app_exit_events: MessageWriter<AppExit>
 ) {
     for event in menu_action_events.read() {
         match event.0 {
@@ -323,7 +325,7 @@ pub fn execute_menu_action (
 }
 
 pub fn execute_menu_push_action(
-    mut menu_push_action_events: EventReader<MenuPushEvent>,
+    mut menu_push_action_events: MessageReader<MenuPushEvent>,
     file_systems: Res<FileSystems>,
     mut directional_nav_map: ResMut<DirectionalNavigationMap>,
     mut input_focus: ResMut<InputFocus>,
@@ -342,8 +344,8 @@ pub fn execute_menu_push_action(
 }
 
 pub fn execute_menu_pop_action(
-    mut menu_pop_action_events: EventReader<MenuPopEvent>,
-    mut menu_pop_all_action_events: EventReader<MenuPopAllEvent>,
+    mut menu_pop_action_events: MessageReader<MenuPopEvent>,
+    mut menu_pop_all_action_events: MessageReader<MenuPopAllEvent>,
     mut input_focus: ResMut<InputFocus>,
     mut menu_stack: ResMut<MenuStack>,
     mut commands: Commands,
@@ -360,7 +362,7 @@ pub fn execute_menu_pop_action(
         info!("Executing pop all action!");
         pop_all_from_stack(&mut commands, &mut menu_stack, &mut input_focus);
         if menu_stack.menu_stack.len() == 0 {
-            game_state.set(GameState::Normal);
+            game_state.set(GameState::Teleporting);
         }
     }
 }
@@ -371,7 +373,7 @@ pub fn highlight_focused_element(
     mut query: Query<(Entity, &mut BackgroundColor), With <Button>>,
 ) {
     for (entity, mut background_color) in query.iter_mut() {
-        if input_focus.0 == Some(entity) && input_focus_visible.0 {
+        if input_focus.get() == Some(entity) && input_focus_visible.0 {
             *background_color= BLUE.into();
         } else {
             *background_color= WHITE.into();
